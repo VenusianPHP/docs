@@ -2,6 +2,9 @@
 
 Builds and runs `composer create-project` for the Venusian skeleton with an injectable finder and process factory.
 
+> **Deprecated.** Removed in 0.11.0: `ComposerProjectCreator` and `ComposerNotFoundException` were unused by `new` (creation ran in `ProjectCreationNode`) and are gone; `ProjectCreationNode` now runs composer through `ProcessRunner` ([node orchestration](/docs/{{version}}/ecosystem/venusianphp-packages/installer/core/node-orchestration)). The text below describes 0.10.x.
+
+
 ## Role
 
 Standalone helper for `composer create-project`. The `new` flow currently duplicates the argv inside [ProjectCreationNode](/docs/{{version}}/ecosystem/venusianphp-packages/installer/core/node-orchestration) and does not call this class. Tests inject `executableFinder` and `processFactory`.[^creator][^creator-test]
