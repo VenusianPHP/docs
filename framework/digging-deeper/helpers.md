@@ -100,6 +100,7 @@ Venusian includes a variety of global "helper" PHP functions. Many of these func
 ### Paths
 
 [app_path](#method-app-path)
+[asset_path](#method-asset-path)
 [base_path](#method-base-path)
 [config_path](#method-config-path)
 [database_path](#method-database-path)
@@ -1976,6 +1977,17 @@ The `app_path` function returns the fully qualified path to your application's `
 $path = app_path();
 
 $path = app_path('Providers/AppServiceProvider.php');
+```
+
+<a id="method-asset-path"></a>
+#### `asset_path()`
+
+The `asset_path` function returns the fully qualified path to your application's `assets` directory, the images, fonts and sounds it hands to native libraries. In a [packaged application](/docs/{{version}}/framework/getting-started/configuration#packaged-assets) that is the `assets` directory shipped as real files beside the phar. You may also use the `asset_path` function to generate a fully qualified path to a given file within the assets directory:
+
+```php
+$path = asset_path();
+
+$path = asset_path('icons/app.png');
 ```
 
 <a id="method-base-path"></a>
