@@ -2,6 +2,27 @@
 
 What changed in this package, newest first.
 
+### 2026-11-28
+
+* **Version**: 0.11.3 in `PHP_GTK_VERSION` (`php_gtk.h`). 657 / 3798 (17.3%). Shipped in tag v0.11.3 (`93ec8e6`).
+
+### 2026-11-27
+
+* `GObject::fromPointer()`: the object at another extension's address, boxed with PHP's own reference; a floating reference stays floating. `GtkImage` setFromIconName. `GtkDropDown` setFactory and setListFactory (GTK binds the button's item once the drop-down is shown). [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface), [object model](/docs/{{version}}/ecosystem/standalone-extensions/gtk/architecture/object-model)
+
+### 2026-11-26
+
+* `GtkFlowBox` (new, insert, append, prepend, remove, removeAll, getChildAtIndex, homogeneous, row/column spacing, min/max children per line, selection mode) with `GtkSelectionMode`, and `GtkFlowBoxChild` (new, getChild / setChild, isSelected, changed). `gtk_flow_box_child_get_index` is left unbound: on a child that left its box GTK reads a freed iter and dies (SIGSEGV); no refusal yet. New sites `gtk-initialized-flow-box` and `gtk-initialized-flow-box-child`. [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface)
+* `GtkConstraintLayout` (new, addConstraint, addGuide), `GtkConstraint::new`, `GtkConstraintGuide` (new, setNatSize, setMaxSize), enums `GtkConstraintAttribute`, `GtkConstraintRelation`, `GtkConstraintStrength`, base class `GtkLayoutManager`, interface `GtkConstraintTarget` on `GtkWidget` and `GtkConstraintGuide`; `GtkWidget` getLayoutManager / setLayoutManager. Transfer-full parameters take a reference for GTK and leave the PHP object its own. No refusal. [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface)
+
+### 2026-11-25
+
+* `GtkOverlay` getMeasureOverlay / setMeasureOverlay, getClipOverlay / setClipOverlay (per overlay child). `GtkWidget` getOverflow / setOverflow (`GtkOverflow`), getCanTarget / setCanTarget. [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface)
+
+### 2026-11-24
+
+* `GtkWidget` setCursorFromName, setTooltipText / getTooltipText (null unsets both). `GtkEntry` getHasFrame / setHasFrame, getMaxLength / setMaxLength (GTK clamps to 0..65535 and truncates the text; an int outside C `int` is a `ValueError`), getActivatesDefault / setActivatesDefault, setIconFromIconName (`GtkEntryIconPosition`). New interface `GtkEditable` (getEditable / setEditable), implemented by `GtkEntry`. [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface)
+
 ### 2026-11-10
 
 * **Version**: 0.11.2 in `PHP_GTK_VERSION` (`php_gtk.h`) and the version test. It carries the bindings logged since 0.11.1: `GtkWidget` opacity, `GtkGridView`, `GtkHeaderBar`, `GtkWindow` titlebar, `GtkToggleButton::setGroup`, `GtkOverlay`, `GtkLabel` lines, `GtkImage` setFromFile and pixel size. The README API badge is still 572 / 3798 (15.1%), unchanged from v0.11.1. Shipped in tag v0.11.2 (`1924a88`). [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface)
