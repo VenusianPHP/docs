@@ -2,6 +2,18 @@
 
 What changed in this package, newest first.
 
+### 2026-11-28
+
+* **Version**: 0.11.3 in `PHP_AVKIT_VERSION` (`php_avkit.h`). 93 / 2658 (3.5%). Still requires ext-appkit 0.11.2. Shipped in tag v0.11.3 (`ae83976`).
+
+### 2026-11-27
+
+* `AVPlayer` `seekToTime:toleranceBefore:toleranceAfter:` (`seekToTimeToleranceBeforeToleranceAfter()`). `seekToTime:` may land on a nearby key frame; two zero `CMTime` tolerances seek to the time itself. `AVPlayerItemFailedToPlayToEndTimeNotification` and `AVPlayerItemFailedToPlayToEndTimeErrorKey`. [bindings](/docs/{{version}}/ecosystem/standalone-extensions/avkit/api/bindings)
+
+### 2026-11-12
+
+* Item video output and audio engine: `AVPlayerItemOutput`, `AVPlayerItemVideoOutput`, `AVPlayerItem` outputs, `AVPlayer` volume; `AVAudioEngine`, nodes, `AVAudioFormat`, `AVAudioPCMBuffer`, `AVAudioTime` from `stubs/AVFAudio.stub.php`. `AVAudioPlayerNode` `scheduleBuffer…` is not bound yet (it waits on a typemap entry for `AVAudioNodeCompletionHandler`). [bindings](/docs/{{version}}/ecosystem/standalone-extensions/avkit/api/bindings)
+
 ### 2026-11-11
 
 * Bundle created with ext-avkit 0.11.2: AVFoundation, AVKit, CoreMedia and CoreVideo 1:1 on ext-appkit's object model, compiled against appkit's installed `php_appkit_api.h`. [on appkit](/docs/{{version}}/ecosystem/standalone-extensions/avkit/architecture/on-appkit)
