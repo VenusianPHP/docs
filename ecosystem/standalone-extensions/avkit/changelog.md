@@ -4,6 +4,9 @@ What changed in this package, newest first.
 
 ### 2026-11-28
 
+* **Version**: 0.11.4 in `PHP_AVKIT_VERSION` (`php_avkit.h`). 93 / 2658 (3.5%). Requires ext-appkit 0.11.3. Shipped in tag v0.11.4 (`0f307bc`).
+* **Fix**: `config.m4` compiles into PHP beside appkit: it found appkit's header only in an installed PHP's include directory, empty in a php-src tree, so `--enable-appkit --enable-avkit` stopped at configure. It takes php-src's `ext/appkit` when there, and declares `PHP_ADD_EXTENSION_DEP([avkit], [appkit])`. Checked: php-src 8.4.28 compiled with both in, and the phpize install and suite on Homebrew 8.4 NTS and ZTS (40 passed, 2 skipped). [on appkit](/docs/{{version}}/ecosystem/standalone-extensions/avkit/architecture/on-appkit)
+* Requires ext-appkit 0.11.3: `ext-appkit` is `^0.11.3` in composer.json, the README and the build runbook. [build](/docs/{{version}}/ecosystem/standalone-extensions/avkit/runbooks/build-install-test)
 * **Version**: 0.11.3 in `PHP_AVKIT_VERSION` (`php_avkit.h`). 93 / 2658 (3.5%). Still requires ext-appkit 0.11.2. Shipped in tag v0.11.3 (`ae83976`).
 
 ### 2026-11-27
