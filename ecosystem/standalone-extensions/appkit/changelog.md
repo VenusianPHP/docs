@@ -2,6 +2,26 @@
 
 What changed in this package, newest first.
 
+### 2026-11-28
+
+* **Version**: 0.11.3 in `PHP_APPKIT_VERSION` (`php_appkit.h`). 861 / 7210 (11.9%). Shipped in tag v0.11.3 (`458eeff`).
+
+### 2026-11-27
+
+* WebKit: `WKUserContentController` (init, userScripts, addUserScript:, removeAllUserScripts, addScriptMessageHandler:name:, removeScriptMessageHandlerForName:), `WKUserScript` and `WKUserScriptInjectionTime`, `WKScriptMessage` (body, webView, name), `WKWebViewConfiguration` userContentController (+set), `WKWebView` loadFileURL:allowingReadAccessToURL: and evaluateJavaScript:completionHandler: (main-thread sites `main-thread-wkwebview-load-file-url-allowing-read-access-to-url` and `main-thread-wkwebview-evaluate-java-script-completion-handler`). A script message handler is an `ObjCDelegate('WKScriptMessageHandler')`. [surface](/docs/{{version}}/ecosystem/standalone-extensions/appkit/guide/binding-surface)
+
+### 2026-11-26
+
+* `NSControl` cell and `NSCell` startTrackingAt:inView:, continueTracking:at:inView:, stopTracking:at:inView:mouseIsUp:. `NSImage` setSize: and `NSFont` systemFontSize. `NSAppearance` (`appearanceNamed:`, `name`, `NSAppearanceNameAqua`, `NSAppearanceNameDarkAqua`) and `NSApplication` appearance (+set; null clears it). `NSButton` bezelStyle (+set) and the `NSBezelStyle` enum (current SDK names; deprecated aliases left out). [surface](/docs/{{version}}/ecosystem/standalone-extensions/appkit/guide/binding-surface)
+
+### 2026-11-25
+
+* `NSButton` imageHugsTitle (+set). `NSLayoutDimension` constraintEqualToAnchor:multiplier: and constraintEqualToAnchor:multiplier:constant:. `NSGestureRecognizer` and `NSClickGestureRecognizer` (initWithTarget:action:, isEnabled, state as `NSGestureRecognizerState`, delaysPrimaryMouseButtonEvents, locationInView:, view; buttonMask, numberOfClicksRequired), plus `NSView` gestureRecognizers / addGestureRecognizer: / removeGestureRecognizer:. `NSAnimationContext` timingFunction (+set) and `CAMediaTimingFunction` (`functionWithName:` with the five `kCAMediaTimingFunction*` names, `functionWithControlPoints::::`). `NSView` clipsToBounds (+set). `CALayer` maskedCorners (+set) with `CACornerMask`. [surface](/docs/{{version}}/ecosystem/standalone-extensions/appkit/guide/binding-surface)
+
+### 2026-11-24
+
+* `NSControl` controlSize (+set, `NSControlSize`). `NSColor` linkColor, separatorColor, gridColor. `NSScrollView` contentInsets (+set) and automaticallyAdjustsContentInsets (+set). `NSTextField` isBordered (+set). `NSView` toolTip (+set) and focusRingType (+set, `NSFocusRingType`). `CALayer` borderWidth and borderColor (+set). `NSImage::imageWithSystemSymbolNameAccessibilityDescription`. `NSButton` attributedTitle (+set). `NSSearchField` (an `NSTextField`, made with the inherited `initWithFrame:`). `NSCursor` (class cursors, `frameResizeCursorFromPosition:inDirections:` with `NSCursorFrameResizePosition` and `NSCursorFrameResizeDirections`, set, push, +pop). [surface](/docs/{{version}}/ecosystem/standalone-extensions/appkit/guide/binding-surface)
+
 ### 2026-11-19
 
 * **Version**: 0.11.2 in `PHP_APPKIT_VERSION` (`php_appkit.h`). 790 / 7210 (11.0%). Shipped in tag v0.11.2 (`8600a8b`).
