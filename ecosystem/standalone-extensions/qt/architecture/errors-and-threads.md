@@ -12,8 +12,8 @@ Each reads `if (!PHPQT_PROBE_OFF("<id>") && (<check>))`, marks its throw line `/
 
 | Site | Calls | Outcome |
 |---|---|---|
-| `qapp-widget`, `qapp-text-widget`, `qapp-slider`, `qapp-table`, `qapp-tree-widget`, `qapp-splitter`, `qapp-gl-painter`, `qapp-menubar`, `qapp-menu`, `qapp-list-view`, `qapp-tool-bar`, `qapp-web-engine-view` | widget constructors before a `QApplication` | qFatal abort |
-| `qguiapp-window`, `qguiapp-pixmap`, `qguiapp-pixmap-from-image` | `QWindow`, `QPixmap`, `QPixmap::fromImage` before a `QGuiApplication` | qFatal abort |
+| `qapp-widget`, `qapp-text-widget`, `qapp-slider`, `qapp-table`, `qapp-tree-widget`, `qapp-splitter`, `qapp-gl-painter`, `qapp-menubar`, `qapp-menu`, `qapp-list-view`, `qapp-tool-bar`, `qapp-web-engine-view`, `qapp-graphics-scene`, `qapp-graphics-view` | widget constructors, `QGraphicsScene` and `QGraphicsView` before a `QApplication` | qFatal abort |
+| `qguiapp-window`, `qguiapp-pixmap`, `qguiapp-pixmap-from-image`, `qguiapp-web-engine-console-page` | `QWindow`, `QPixmap`, `QPixmap::fromImage`, and `QWebEngineConsolePage` before a `QGuiApplication` | qFatal abort |
 | `qapp-font-metrics`, `qapp-font-info` | `QFontMetricsF`, `QFontInfo` before a `QGuiApplication` (Qt qFatals in QFontDatabase; on Qt 6.11 the abort is on the first read, not in the constructor, so the probes read `ascent()` and `fixedPitch()`) | qFatal abort |
 | `qguiapp-vulkan-create` | `QVulkanInstance::create()` before a `QGuiApplication` | SIGSEGV |
 | `main-thread-macos` | an application, widget or `QWindow` constructor off the process main thread, macOS only | AppKit's uncaught NSException |
@@ -22,6 +22,8 @@ Each reads `if (!PHPQT_PROBE_OFF("<id>") && (<check>))`, marks its throw line `/
 | `spacer-owned` | a spacer item a layout already owns, added to another | double delete |
 | `qevent-plain-type` | a plain `QEvent` of a type Qt delivers as a subclass | read past the event |
 | `qbytearray-string-length` | `QByteArray(data, size)` with a size past the string | read past the string |
+
+A `QCursor` constructed before a `QGuiApplication` still aborts in Qt (probed on macOS) and has no refusal site yet.
 
 Refusals throw `QtException`, or a `ValueError` where an argument is the cause.
 
