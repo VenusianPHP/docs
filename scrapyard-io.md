@@ -48,6 +48,7 @@
             - [Processes](/docs/{{version}}/ecosystem/standalone-extensions/posi/api/processes)
             - [Termios](/docs/{{version}}/ecosystem/standalone-extensions/posi/api/termios)
             - [Native buffers](/docs/{{version}}/ecosystem/standalone-extensions/posi/api/native-buffers)
+            - [Shared libraries](/docs/{{version}}/ecosystem/standalone-extensions/posi/api/shared-libraries)
             - [Constants](/docs/{{version}}/ecosystem/standalone-extensions/posi/api/constants)
         - Runbooks
             - [Build, install, test](/docs/{{version}}/ecosystem/standalone-extensions/posi/runbooks/build-install-test)

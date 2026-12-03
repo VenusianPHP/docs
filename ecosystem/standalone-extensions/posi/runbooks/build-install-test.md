@@ -4,7 +4,7 @@ gen_stub after a stub edit, scratch builds, the two installers, Pest on Mac and 
 
 ## Needs
 
-php-dev (phpize, php-config) for each target PHP, a C compiler. No library. ext/posix loaded at runtime.
+php-dev (phpize, php-config) for each target PHP, a C compiler. Links libdl where `dlopen` lives there; otherwise none beyond libc. ext/posix loaded at runtime.
 
 ## Stub → arginfo
 
