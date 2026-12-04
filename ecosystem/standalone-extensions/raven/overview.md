@@ -11,7 +11,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/php-io-extensions/raven/ci.yml?style=flat-square&label=CI)](https://github.com/php-io-extensions/raven/actions/workflows/ci.yml)
 [![Packagist](https://img.shields.io/packagist/v/php-io-extensions/raven?style=flat-square)](https://packagist.org/packages/php-io-extensions/raven)
 [![PHP](https://img.shields.io/packagist/dependency-v/php-io-extensions/raven/php?style=flat-square&label=PHP)](https://packagist.org/packages/php-io-extensions/raven)
-[![License](https://img.shields.io/github/license/php-io-extensions/raven?style=flat-square)](https://github.com/php-io-extensions/raven/blob/v0.11.0/LICENSE)
+[![License](https://img.shields.io/github/license/php-io-extensions/raven?style=flat-square)](https://github.com/php-io-extensions/raven/blob/v0.11.1/LICENSE)
 [![Platform](https://img.shields.io/badge/platform-linux_%7C_macos-blue?style=flat-square&logo=linux&logoColor=white)](https://github.com/oscar-soirey/Raven)
 [![PIE](https://img.shields.io/badge/PIE-installable-4f5b93?style=flat-square&logo=php&logoColor=white)](https://github.com/php/pie)
 
@@ -21,7 +21,7 @@ An editor, a tool or a control panel needs windows, buttons, lists, trees, text 
 
 <b>Raven</b> is that toolkit. Oscar Soirey's library is a retained-mode GUI in C: windows hold widget trees, panels place their children, controls report changes through callbacks, interfaces can be written in XML, and a Vulkan renderer draws them on native Cocoa, X11 or Wayland windows. Its layout and painting run on worker and render threads while the application stays on one UI thread.
 
-<b>The only problem?</b> PHP can't reach it. This extension binds every function of `Raven.h` one to one under the C names, with Raven compiled into the module from an unchanged copy of upstream main (`fc37a06`, library 0.3.0), so there is nothing to install from the system but libX11 on Linux. Structs are typed classes, callbacks are PHP callables that always run on the PHP thread, sizes and ranges are checked before Raven sees them, and Raven's errors come back through its own `RError` codes and error callback. No defaults, no composites, no opinions: what Raven documents is what you call.
+<b>The only problem?</b> PHP can't reach it. This extension binds every function of `Raven.h` one to one under the C names, with Raven compiled into the module from an unchanged copy of upstream main (`e955371`, library 0.3.0), so there is nothing to install from the system but libX11 on Linux. Structs are typed classes, callbacks are PHP callables that always run on the PHP thread, sizes and ranges are checked before Raven sees them, and Raven's errors come back through its own `RError` codes and error callback. No defaults, no composites, no opinions: what Raven documents is what you call.
 
 ## Basic usage
 
@@ -111,15 +111,15 @@ $ php --ri raven
 raven
 
 raven support => enabled
-Version => 0.11.0
+Version => 0.11.1
 Raven version => 0.3.0
-Raven commit => fc37a06763395c9557c1723b41f1bd7b89e2caef
+Raven commit => e9553718ac19d99b8a5d82b347b83c33acd7e2fc
 Vulkan-Headers commit => b379292b2ab6df5771ba9870d53cf8b2c9295daf
 ```
 
 ## API
 
-All 1,623 functions of `Raven.h` but five raw-memory ones (`Rmemory_alloc`, `Rmemory_realloc`, `Rmemory_free`, `Rpixels_alloc`, `Rpixels_free`): 1,618 functions, 45 classes, every enumerator and public `#define` as a constant. The stubs in [`stubs/`](https://github.com/php-io-extensions/raven/tree/v0.11.0/stubs) are the reference, one file per Raven header, with that header's comments on the functions; Raven's own headers in [`lib/raven/include/raven/`](https://github.com/php-io-extensions/raven/tree/v0.11.0/lib/raven/include/raven) and [Raven's documentation](https://oscar-soirey.github.io/Raven/) document what each call does. Main [`fc37a06`](https://github.com/oscar-soirey/Raven/commit/fc37a06763395c9557c1723b41f1bd7b89e2caef) ([PR #276](https://github.com/oscar-soirey/Raven/pull/276)) restores the implementations those APIs need on main. Device services (`raven_device.h`), DiffView, SystemWebView, table checkbox/progress columns, ComboBox editable/searchable, TextEditor search/replace, spell check, animated GIF/APNG, clipboard images, notification actions and time zones sit on top of UI test automation, IME composition, PNG encode/save, Carousel, MapView, and Raven Script.
+All 1,623 functions of `Raven.h` but five raw-memory ones (`Rmemory_alloc`, `Rmemory_realloc`, `Rmemory_free`, `Rpixels_alloc`, `Rpixels_free`): 1,618 functions, 45 classes, every enumerator and public `#define` as a constant. The stubs in [`stubs/`](https://github.com/php-io-extensions/raven/tree/v0.11.1/stubs) are the reference, one file per Raven header, with that header's comments on the functions; Raven's own headers in [`lib/raven/include/raven/`](https://github.com/php-io-extensions/raven/tree/v0.11.1/lib/raven/include/raven) and [Raven's documentation](https://oscar-soirey.github.io/Raven/) document what each call does. Main [`e955371`](https://github.com/oscar-soirey/Raven/commit/e9553718ac19d99b8a5d82b347b83c33acd7e2fc) keeps those APIs (library still 0.3.0). Device services (`raven_device.h`), DiffView, SystemWebView, table checkbox/progress columns, ComboBox editable/searchable, TextEditor search/replace, spell check, animated GIF/APNG, clipboard images, notification actions and time zones sit on top of UI test automation, IME composition, PNG encode/save, Carousel, MapView, and Raven Script.
 
 See [bindings](/docs/{{version}}/ecosystem/standalone-extensions/raven/api/bindings) for the translations, [callbacks](/docs/{{version}}/ecosystem/standalone-extensions/raven/architecture/callbacks) for how callables run, and [the generator](/docs/{{version}}/ecosystem/standalone-extensions/raven/architecture/generator) for how the stubs are made.
 
@@ -164,12 +164,12 @@ composer install
 XDEBUG_MODE=off php -d memory_limit=128M vendor/bin/pest
 ```
 
-Tests run Raven headless on the null backend: no window opens. At v0.11.0 the suite is 75 passed (703 assertions). The crash sweep (`php tools/sweep.php`) calls every bound function with zero/null arguments, one child process each: no crash; the three headless file dialogs and four device pickers time out waiting for a host result; ten `RActionContext` getters fail the sweep's `new` (private constructor). See [build, install, test](/docs/{{version}}/ecosystem/standalone-extensions/raven/runbooks/build-install-test).
+Tests run Raven headless on the null backend: no window opens. At v0.11.1 the suite is 75 passed (703 assertions). The crash sweep (`php tools/sweep.php`) calls every bound function with zero/null arguments, one child process each: no crash; the three headless file dialogs and four device pickers time out waiting for a host result; ten `RActionContext` getters fail the sweep's `new` (private constructor). See [build, install, test](/docs/{{version}}/ecosystem/standalone-extensions/raven/runbooks/build-install-test).
 
 ## Security
 
-See [SECURITY.md](https://github.com/php-io-extensions/raven/blob/v0.11.0/SECURITY.md).
+See [SECURITY.md](https://github.com/php-io-extensions/raven/blob/v0.11.1/SECURITY.md).
 
 ## License
 
-MIT, for the extension. Raven is Apache-2.0 ([`lib/raven/LICENSE`](https://github.com/php-io-extensions/raven/blob/v0.11.0/lib/raven/LICENSE), [`lib/raven/NOTICE`](https://github.com/php-io-extensions/raven/blob/v0.11.0/lib/raven/NOTICE), its third-party notices in [`lib/raven/THIRD_PARTY.md`](https://github.com/php-io-extensions/raven/blob/v0.11.0/lib/raven/THIRD_PARTY.md)); the Vulkan headers are Apache-2.0 or MIT ([`lib/vulkan-headers/LICENSE.md`](https://github.com/php-io-extensions/raven/blob/v0.11.0/lib/vulkan-headers/LICENSE.md)).
+MIT, for the extension. Raven is Apache-2.0 ([`lib/raven/LICENSE`](https://github.com/php-io-extensions/raven/blob/v0.11.1/lib/raven/LICENSE), [`lib/raven/NOTICE`](https://github.com/php-io-extensions/raven/blob/v0.11.1/lib/raven/NOTICE), its third-party notices in [`lib/raven/THIRD_PARTY.md`](https://github.com/php-io-extensions/raven/blob/v0.11.1/lib/raven/THIRD_PARTY.md)); the Vulkan headers are Apache-2.0 or MIT ([`lib/vulkan-headers/LICENSE.md`](https://github.com/php-io-extensions/raven/blob/v0.11.1/lib/vulkan-headers/LICENSE.md)).

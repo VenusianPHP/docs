@@ -12,11 +12,11 @@ Build ext-raven into Homebrew PHP 8.4 NTS/ZTS or on Debian, run the suite, run t
 
 ## Suite
 
-`XDEBUG_MODE=off php84 -d memory_limit=128M vendor/bin/pest`, then the same with `zhp`. Headless on `R_BACKEND_NULL`; gate a commit on the exit code. At v0.11.0: 75 passed (703 assertions). CI (`PHP 8.4` and `8.5`, NTS and ZTS, `ubuntu-24.04` and `macos-15`) enables the just-built module through an extra ini scan directory so the lifecycle tests' child processes load it too.
+`XDEBUG_MODE=off php84 -d memory_limit=128M vendor/bin/pest`, then the same with `zhp`. Headless on `R_BACKEND_NULL`; gate a commit on the exit code. At v0.11.1: 75 passed (703 assertions). CI (`PHP 8.4` and `8.5`, NTS and ZTS, `ubuntu-24.04` and `macos-15`) enables the just-built module through an extra ini scan directory so the lifecycle tests' child processes load it too.
 
 ## Crash sweep
 
-`php84 tools/sweep.php` calls every bound function with zero/null arguments, one child process each (about 10 minutes).[^sweep] At v0.11.0 (1,618 functions): no crash; `Rfile_dialog_open`, `Rfile_dialog_save` and `Rfile_dialog_select_folder` time out, because headless Raven runs its own modal file browser and waits for input; four device pickers (`Rfile_open_async`, `Rfile_save_async`, `Rfile_select_folder_async`, `Rphoto_pick`) time out waiting for a host result; ten `RActionContext` getters fail the sweep's `new` (private constructor).
+`php84 tools/sweep.php` calls every bound function with zero/null arguments, one child process each (about 10 minutes).[^sweep] At v0.11.1 (1,618 functions): no crash; `Rfile_dialog_open`, `Rfile_dialog_save` and `Rfile_dialog_select_folder` time out, because headless Raven runs its own modal file browser and waits for input; four device pickers (`Rfile_open_async`, `Rfile_save_async`, `Rfile_select_folder_async`, `Rphoto_pick`) time out waiting for a host result; ten `RActionContext` getters fail the sweep's `new` (private constructor).
 
 [^mac]: macOS installer
 [^debian]: Debian installer

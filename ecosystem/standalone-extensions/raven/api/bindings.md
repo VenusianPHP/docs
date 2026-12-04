@@ -1,12 +1,12 @@
 # Bindings
 
-What ext-raven binds from Raven.h at main `fc37a06` (library 0.3.0), the translations from C, and the five functions it leaves out.
+What ext-raven binds from Raven.h at main `e955371` (library 0.3.0), the translations from C, and the five functions it leaves out.
 
 ## Counts
 
 Every function `Raven.h` declares (its 24 headers, 1,623 `RAVEN_API` functions) under the C name, except `Rmemory_alloc`, `Rmemory_realloc`, `Rmemory_free`, `Rpixels_alloc`, `Rpixels_free`: raw memory has no PHP meaning. 1,597 are generated into `src/gen/<header>.c`, 21 are written in `src/manual.c` (lifecycle, allocator, Raven-owned memory including `Rpdf_document_save_memory`, `Rclipboard_get_data`, `Rdiff_unified`, `Rimage_decode_frame`, `Rclipboard_get_image` and `Rimage_encode_png`, foreign-thread callbacks, the backend and host-platform tables). Generated stubs copy the header comment of each function. `tests/CoverageTest.php` checks the set.[^stubs]
 
-Main `fc37a06` ([PR #276](https://github.com/oscar-soirey/Raven/pull/276) restoring the implementations `c00b3f2` dropped) still binds `raven_device.h` (permissions, pickers, camera, haptics, share), DiffView / `Rdiff_unified`, SystemWebView, table checkbox/progress columns, ComboBox editable/searchable, TextEditor search/replace and folding, spell check, animated GIF/APNG (`Rimage_decode_frame`), clipboard images and `RDataItem`, notification actions, time zones, and host-platform device services.
+Main `e955371` still binds `raven_device.h` (permissions, pickers, camera, haptics, share), DiffView / `Rdiff_unified`, SystemWebView, table checkbox/progress columns, ComboBox editable/searchable, TextEditor search/replace and folding, spell check, animated GIF/APNG (`Rimage_decode_frame`), clipboard images and `RDataItem`, notification actions, time zones, and host-platform device services.
 
 Classes: one final class per struct of the headers (39 generated, with field tables in `src/gen/structs.c`, including `RDataItem`, `RPickedFile`, `RShareDesc`, `RHostServiceRequest`, `RNotificationAction`), plus `RPainter`, `RAllocator`, `RActionContext` (not constructible), `RCapture`, `RBackendVTable`, `RHostPlatformDesc` (in `stubs/manual.stub.php`): 45 in all.
 
