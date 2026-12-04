@@ -214,7 +214,7 @@ cd example-app
 venusian build
 ```
 
-`venusian build`, run inside a Venusian application, interviews you for the app's name, version and the sketch to run, then writes the result to `build/`. See [deployment](/docs/{{version}}/framework/getting-started/deployment) and [packaged applications](/docs/{{version}}/framework/getting-started/configuration#packaged-applications).
+`venusian build`, run inside a Venusian application, reads the `entry` your `build.json` names, the command the packaged app runs, interviews you for the app's name and version, then writes the result to `build/`. See [deployment](/docs/{{version}}/framework/getting-started/deployment) and [packaged applications](/docs/{{version}}/framework/getting-started/configuration#packaged-applications).
 
 ## Venusian and AI
 

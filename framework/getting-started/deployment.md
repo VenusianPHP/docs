@@ -35,7 +35,7 @@ cd my-app
 venusian build
 ```
 
-The first run asks for the app's name, version, the sketch the app runs (only when there are several), and its author and one-line summary. Every answer is written to `build.json`, so the next run defaults to them. You may also pass the name, point at another application, or skip the questions:
+The build reads `build.json`, which must name the app's `entry`, the command the packaged app runs. The first run asks for the app's name and version, and its author and one-line summary while they are empty. Every answer is written to `build.json`, so the next run defaults to them. You may also pass the name, point at another application, or skip the questions:
 
 ```shell
 venusian build "Night Sky"
@@ -45,7 +45,7 @@ venusian build --dir=../other-app
 venusian build --no-interaction
 ```
 
-Output lands in `build/`, which the build git-ignores. Before it finishes, each target runs the built binary once to boot the app, build its sketch and open its database, so an app that cannot start stops the build instead of failing on a user's first launch.
+Output lands in `build/`, which the build git-ignores. Before it finishes, each target runs the built binary once to bootstrap the app, without running its entry, and open the database the build seeded, so an app that cannot start stops the build instead of failing on a user's first launch.
 
 Building a macOS target needs an Apple Silicon Mac with the Xcode command line tools and `cmake`, `autoconf` and `pkg-config`; a macOS app's toolkit is AppKit. Building a Linux target needs Docker on a machine of the target's CPU, local or reached through a docker context. The [venusian/build README](https://github.com/VenusianPHP/build) covers build hosts, signing and notarizing.
 
@@ -61,15 +61,15 @@ The build always writes `APP_ID` into the packaged app's `.env`. If `build.json`
 
 ### The `build.json` File
 
-`build.json` sits at your application's root and is committed with it. It is optional: every key has a default, and an unknown key is refused by name. The common keys:
+`build.json` sits at your application's root and is committed with it. `entry` is required, and a `build.json` without it stops the build; every other key has a default, and an unknown key is refused by name. The common keys:
 
 ```json
 {
+    "entry": "main",
     "id": null,
     "name": null,
     "version": "0.1.0",
     "build": 1,
-    "sketch": null,
     "icon": null,
     "author": "",
     "extensions": [],
@@ -81,11 +81,11 @@ The build always writes `APP_ID` into the packaged app's `.env`. If `build.json`
 
 | Key | Meaning |
 | --- | --- |
+| `entry` | Required. The command the packaged app runs: a script at the app root, then the arguments it always gets, separated by spaces, such as `main`, `rocket`, `rocket hello-world` or `computer queue:work`. The packaged binary runs it as written, followed by its own arguments. |
 | `id` | Reverse-DNS identity; when set, must equal `app.id`. |
 | `name` | Display name; `null` uses `app.name`. |
 | `version` | Starts with a digit; the `.deb` package version. |
 | `build` | Whole number, one more each release; the `.app`'s bundle version. |
-| `sketch` | The sketch the packaged app runs. |
 | `icon` | A square PNG, at least 16 px. |
 | `author` | `Name <email>`; required for Linux targets. |
 | `extensions` | Extensions beyond the `ext-*` your `composer.lock` declares, such as `pdo_sqlite`, `imgdec`, or a Packagist php-ext package named in full, such as `phpredis/phpredis`. |
@@ -103,7 +103,9 @@ The build scans your own code for calls into PHP extensions and compiles in the 
 
 ### Databases in Packaged Apps
 
-A packaged app's database is sqlite. A default connection other than `sqlite` stops the build; set `DB_CONNECTION=sqlite` in your `.env` or in `build.json` `env`. When the connection names `database/database.sqlite`, the build ships a fresh database migrated from `database/migrations`; your own database file never ships.
+A packaged app may use any default database connection. When it is a `sqlite` connection that names `database/database.sqlite`, the build ships a fresh database migrated from `database/migrations`; your own database file never ships. A server database is not on the build machine, so the build's boot check opens the database only when the build seeded it.
+
+Your application's top-level `assets/` directory ships as real files beside the archive, never inside it, since native image, font and sound loaders cannot open `phar://` paths.
 
 A packaged app cannot write inside its archive, so on first run Venusian copies its `storage` and `database` directories into the user's data directory and writes its caches there. See [Packaged Applications](/docs/{{version}}/framework/getting-started/configuration#packaged-applications) for the paths and how caches are refreshed after an upgrade.
 
@@ -115,11 +117,11 @@ Whatever starts it, a daemon needs `ext-pcntl` to stop cleanly: with it, `SIGTER
 
 ### A Packaged Daemon
 
-A packaged app without a toolkit is headless: its `.deb` installs the runtime and archive under `/usr/lib/<name>/` and the command `/usr/bin/<name>`, which runs the `sketch` named in `build.json`, and no desktop entry. The build compiles in the extensions your own code calls, not the ones only the framework calls, so list `pcntl` in `build.json`:
+A packaged app without a toolkit is headless: its `.deb` installs the runtime and archive under `/usr/lib/<name>/` and the command `/usr/bin/<name>`, which runs the `entry` named in `build.json`, and no desktop entry. The build compiles in the extensions your own code calls, not the ones only the framework calls, so list `pcntl` in `build.json`:
 
 ```json
 {
-    "sketch": "sensor-logger",
+    "entry": "rocket sensor-logger",
     "extensions": ["pcntl"]
 }
 ```
