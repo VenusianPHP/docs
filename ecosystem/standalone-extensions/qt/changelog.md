@@ -2,6 +2,28 @@
 
 What changed in this package, newest first.
 
+### 2026-11-28
+
+* **Version**: 0.11.3 in `PHP_QT_VERSION` (`php_qt.h`). 826 / 11435 (7.2%). Shipped in tag v0.11.3 (`da76584`).
+* `scripts/gen-enum.php` takes `--until=<major>.<minor>:<Name>` (`#if QT_VERSION < QT_VERSION_CHECK(…)`). `QStyle_StandardPixmap.inc` is regenerated from Qt 6.11.2 with `--until=6.12:NStandardPixmap`, so the build no longer fails on Homebrew Qt 6.12.0 (NStandardPixmap 79 → 83). The four tab-scroll pixmaps stay unbound until 0.11.4. [enums](/docs/{{version}}/ecosystem/standalone-extensions/qt/runbooks/generating-enums)
+* `QGraphicsScene`, `QGraphicsView`, `QGraphicsObject`, and `QGraphicsVideoItem` (a video output drawn in a `QGraphicsView` with no native window). New sites `qapp-graphics-scene` and `qapp-graphics-view`. `QStyle::standardIcon` and `QStyle\StandardPixmap`. `install-debian-trixie.sh` now preflights `Qt6WebEngineCore` / `Qt6WebEngineWidgets` (`qt6-webengine-dev`). `QApplication::setStyle` and `setPalette`, `QPalette::setColor` with `QPalette\ColorGroup`, `currentColorGroup` (+set). [surface](/docs/{{version}}/ecosystem/standalone-extensions/qt/guide/binding-surface), [build](/docs/{{version}}/ecosystem/standalone-extensions/qt/runbooks/build-install-test)
+
+### 2026-11-27
+
+* `QWebEngineView` page (+set), `QWebEnginePage` (isLoading, url, title, runJavaScript, settings, scripts), `QWebEngineSettings`, `QWebEngineScript` / `QWebEngineScriptCollection`, `QWebEngineLoadingInfo` (the `loadingChanged` signal hands a value object), and glue `QWebEngineConsolePage` (site `qguiapp-web-engine-console-page`). `QMediaPlayer::loops()`. `QComboBox` sizeAdjustPolicy (`QComboBox\SizeAdjustPolicy`) and setItemIcon. `QAction::setIcon`. [surface](/docs/{{version}}/ecosystem/standalone-extensions/qt/guide/binding-surface)
+
+### 2026-11-26
+
+* `QFontMetricsF::elidedText` (`Qt\TextElideMode`). `QStyleHints` colorScheme / setColorScheme / unsetColorScheme (`Qt\ColorScheme`, under Qt version guards). `QScrollArea` verticalScrollBar / horizontalScrollBar. `QMessageBox` textFormat (+set). [surface](/docs/{{version}}/ecosystem/standalone-extensions/qt/guide/binding-surface)
+
+### 2026-11-25
+
+* `QBoxLayout::insertLayout`, `QGridLayout::addLayout`, `QLayout::removeItem` (a PHP `QLayout` is accepted where Qt takes a `QLayoutItem *`). `QEasingCurve` (value, `QEasingCurve\Type`) and `QVariantAnimation` easingCurve (+set). `QPainter` can be constructed on a `QPaintDevice`, with end / isActive / setClip*. `QWidget` lower, stackUnder, maximum size, autoFillBackground, next/previousInFocusChain. `QScrollArea::viewport`. [surface](/docs/{{version}}/ecosystem/standalone-extensions/qt/guide/binding-surface), [layout](/docs/{{version}}/ecosystem/standalone-extensions/qt/guide/layout-and-geometry)
+
+### 2026-11-24
+
+* `QWidget` cursor (+set), unsetCursor, toolTip (+set). `QCursor` (value: ctor(`Qt\CursorShape`), shape). `QLineEdit` setFrame / hasFrame, maxLength, clear button, addAction (`QLineEdit\ActionPosition`). `QPushButton` autoDefault. `QLabel` indent (+set). `QIcon::fromTheme` also takes `QIcon\ThemeIcon`. The `QCursor` constructor before a `QGuiApplication` still has no refusal site (Qt aborts). [surface](/docs/{{version}}/ecosystem/standalone-extensions/qt/guide/binding-surface)
+
 ### 2026-11-23
 
 * **Version**: 0.11.2 in `PHP_QT_VERSION` (`php_qt.h`) and the version test (set 2026-11-10). It carries what is logged since 0.11.1: Qt WebEngine (`QWebEngineView`), the item views, `QPainter` and `QPaintDelegate`, `QPixmap::copy`, the `QEventFilter` release fix, `QWidget::focusWidget`, `insertAction` and `removeAction`. The README API badge is still 671 / 11435 (5.9%), unchanged from v0.11.1 (`SUPPORT.md` is still dated 2026-11-07). Linux CI cells run in `usftechacg/php-qt:<8.4|8.5>-<nts|zts>` (built from `.github/ci/Dockerfile`, Qt WebEngine included) so they install nothing; macOS setup is unchanged. Shipped in tag v0.11.2 (`e966133`). [surface](/docs/{{version}}/ecosystem/standalone-extensions/qt/guide/binding-surface)
