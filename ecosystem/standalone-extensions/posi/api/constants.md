@@ -8,7 +8,7 @@ Every value comes from the platform header at build time, never a literal. A con
 
 ## Stub constants
 
-185 in `posi.stub.php`, each:
+191 in `posi.stub.php`, each:
 
 ```php
  #ifdef O_DIRECT
@@ -20,7 +20,7 @@ const O_DIRECT = UNKNOWN;
  #endif
 ```
 
-gen_stub copies the `#ifdef` into `posi_arginfo.h`. Groups: `<fcntl.h>` (`F_*`, `FD_CLOEXEC`, lock types, `O_*` POSIX set plus `O_ASYNC`, `O_DIRECT`, `O_NOATIME`, `O_PATH`, `O_TMPFILE` where defined), `<poll.h>` `POLL*`, `<sys/stat.h>` `S_IF*` + mode bits, `<termios.h>` actions, queues, flow, `NCCS` + `V*`, iflag/oflag/cflag/lflag bits, every `B*` 0 … 4000000.[^stub]
+gen_stub copies the `#ifdef` into `posi_arginfo.h`. Groups: `<fcntl.h>` (`F_*`, `FD_CLOEXEC`, lock types, `O_*` POSIX set plus `O_ASYNC`, `O_DIRECT`, `O_NOATIME`, `O_PATH`, `O_TMPFILE` where defined), `<poll.h>` `POLL*`, `<sys/stat.h>` `S_IF*` + mode bits, `<termios.h>` actions, queues, flow, `NCCS` + `V*`, iflag/oflag/cflag/lflag bits, every `B*` 0 … 4000000, `<unistd.h>` `_SC_PAGESIZE` and `_SC_PAGE_SIZE`, `<dlfcn.h>` `RTLD_LAZY`, `RTLD_NOW`, `RTLD_LOCAL`, `RTLD_GLOBAL`.[^stub]
 
 Values differ per platform: `O_NONBLOCK` 4 macOS vs 0x800 Linux; `O_DIRECT` 0x4000 x86_64 vs 0x10000 arm64. Never hard-code in tests; compare against the constant.
 

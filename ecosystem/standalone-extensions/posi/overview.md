@@ -176,11 +176,11 @@ $ php --ri posi
 posi
 
 posi support => enabled
-Version => 0.11.x
+Version => 0.11.1
 ```
 ### API
 
-Every function is a global, named as C names it. A failed call returns what C returns, `-1` or `false`, and keeps `errno` for `posi_errno()`. A bad PHP argument, an int wider than the C type or a length past the end of the data, throws `ValueError` or `TypeError` before the syscall; nothing is truncated. Constants (`O_*`, `F_*`, `POLL*`, `S_IF*`, `TCSA*`, `B*`, the termios flag bits, `W*`, `E*`) carry the platform's own values from its headers.
+Every function is a global, named as C names it. A failed call returns what C returns, `-1` or `false`, and keeps `errno` for `posi_errno()`. A bad PHP argument, an int wider than the C type or a length past the end of the data, throws `ValueError` or `TypeError` before the syscall; nothing is truncated. Constants (`O_*`, `F_*`, `POLL*`, `S_IF*`, `TCSA*`, `B*`, the termios flag bits, `W*`, `E*`, `_SC_PAGESIZE`, `_SC_PAGE_SIZE`, `RTLD_*`) carry the platform's own values from its headers.
 
 #### Descriptors
 
@@ -704,6 +704,36 @@ posi_set_baud_rate($fd, 250000);   // DMX: fine on Linux, EINVAL on macOS
 
 ---
 
+#### Shared libraries
+
+`dlfcn.h`, 1:1. `dlopen()` returns the loader's handle as an int and `dlsym()` returns a symbol's address as an int, so an address can be compared with another library's answer or handed to a call that takes a function pointer. Both check the handle against the handles `dlopen()` returned and `dlclose()` has not released, so a stale or foreign handle throws `ValueError` instead of reaching the loader. A library `dlopen()` opened twice stays loaded until `dlclose()` runs twice. Handles still open at request end are closed then. See [shared libraries](/docs/{{version}}/ecosystem/standalone-extensions/posi/api/shared-libraries).
+
+##### `dlopen(string $file, int $flags = RTLD_LAZY): int|false`
+
+Opens `$file` and returns its handle, or `false` when the loader cannot open it. Flags are `RTLD_LAZY` or `RTLD_NOW`, with `RTLD_LOCAL` or `RTLD_GLOBAL`.
+
+---
+
+##### `dlsym(int $handle, string $symbol): int`
+
+Returns the address of `$symbol` in the library, or `0` when it has none.
+
+---
+
+##### `dlclose(int $handle): int`
+
+Gives one open of the handle back and returns `0` on success.
+
+**Example**
+
+```php
+$libc = dlopen('/usr/lib/libSystem.B.dylib', RTLD_LAZY | RTLD_LOCAL);
+$getpid = dlsym($libc, 'getpid');   // an address, > 0
+dlclose($libc);
+```
+
+---
+
 #### Native buffers
 
 Some `ioctl()` requests, `I2C_RDWR` and `SPI_IOC_MESSAGE` among them, take a struct that holds pointers to further buffers. A PHP string has no stable address the kernel can be handed, so posi allocates request memory and gives you its address as an int to `pack('P', ...)` into the struct. Every address is checked against the live allocations before any memory is touched, so a foreign, freed or out-of-range access throws `ValueError` instead of crashing. Buffers still allocated when the request ends are freed then. The registry guards posi's own access only: an address packed into a struct goes to the kernel unchecked, and struct layout (padding, pointer width) is yours to get right.
@@ -714,9 +744,21 @@ Allocates `$size` zeroed bytes and returns their address. `$size` below `1` thro
 
 ---
 
+##### `posix_memalign(?int &$memptr, int $alignment, int $size): int`
+
+`stdlib.h`. Allocates `$size` bytes at an `$alignment` (a power of two and a multiple of the pointer size) and gives the address in `$memptr`. Returns `0`, or the error (`EINVAL`, `ENOMEM`; `$memptr` is then `0`). The memory is not zeroed and the C library owns it (it does not count against `memory_limit`); the `posi_mem_*` functions read, write and free it like any other buffer. `$alignment` or `$size` below `1` throws `ValueError`.
+
+---
+
+##### `sysconf(int $name): int`
+
+`unistd.h`. A system limit or option; `_SC_PAGESIZE` (also `_SC_PAGE_SIZE`) is the size of a page, the alignment memory needs to be wrapped without a copy. `-1` for an error (errno kept for `posi_errno()`) or an option with no limit.
+
+---
+
 ##### `posi_mem_free(int $ptr): void`
 
-Releases a buffer. `0` is a no-op, like `free(NULL)`; an address not handed out by `posi_mem_alloc()`, or freed already, throws `ValueError`.
+Releases a buffer. `0` is a no-op, like `free(NULL)`; an address not handed out by `posi_mem_alloc()` or `posix_memalign()`, or freed already, throws `ValueError`. Memory `posix_memalign` made is given back with `free`; the rest with `efree`.
 
 ---
 
@@ -729,6 +771,20 @@ Copies `$data` into the buffer at `$offset`. A range past the end throws `ValueE
 ##### `posi_mem_read(int $ptr, int $size, int $offset = 0): string`
 
 Copies `$size` bytes out of the buffer from `$offset`. A negative size or a range past the end throws `ValueError`.
+
+---
+
+##### `memcpy(int $dest, int $src, int $n): int`
+
+`string.h`. Copies `$n` bytes from the address `$src` to `$dest` and returns `$dest`. `$dest` is the start of a buffer or an address inside one, and the `$n` bytes must fit before its end; one past the end with `$n = 0` is accepted. `$src` is any address of this process and is read as it is: posi does not check it beyond refusing `0` when there is something to copy, and a source whose `$n` bytes share any byte with the destination's (C leaves an overlapping `memcpy` undefined; posi has no `memmove`). An address in no live buffer, a negative `$n` or a range past the end throws `ValueError`.
+
+```php
+$from = posi_mem_alloc(4);
+$to = posi_mem_alloc(5);
+posi_mem_write($from, 'wxyz');
+memcpy($to + 1, $from, 4);
+var_dump(posi_mem_read($to, 5)); // string(5) "\0wxyz"
+```
 
 **Example — an `I2C_RDWR` transaction: write a register number, read one byte back**
 
@@ -815,7 +871,7 @@ php -n -d extension="$PWD/modules/posi.so" vendor/bin/pest
 ```
 
 ```console
-Tests:    1 skipped, 66 passed (202 assertions)
+Tests:    1 skipped, 95 passed
 Duration: 0.34s
 ```
 

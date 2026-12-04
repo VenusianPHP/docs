@@ -2,6 +2,16 @@
 
 What changed in this package, newest first.
 
+### 2026-12-02
+
+* **Version**: 0.11.1 in `composer.json` and `PHP_POSI_VERSION` (`php_posi.h`). Shipped in tag v0.11.1 (`991ce83`).
+* **memcpy**: `memcpy(int $dest, int $src, int $n): int`, `string.h` 1:1. `$dest` is the start of a live posi allocation or an address inside one; `$n` must fit before its end (one past the end with `$n = 0` is accepted). `$src` is the caller's address, read unchecked except that `0` is refused when `$n > 0`, and a source range that shares a byte with the destination's is refused (`ValueError` on `$src`, before any byte moves). [native buffers](/docs/{{version}}/ecosystem/standalone-extensions/posi/api/native-buffers)
+
+### 2026-11-08
+
+* **Aligned memory**: `posix_memalign(?int &$memptr, int $alignment, int $size): int`, `sysconf(int $name): int`, `_SC_PAGESIZE` and `_SC_PAGE_SIZE` (`stdlib.h`, `unistd.h`). `posix_memalign` memory is in the same registry as `posi_mem_alloc`; the `posi_mem_*` functions read, write and free it, and a second table marks it as the C library's so it is freed with `free`. [native buffers](/docs/{{version}}/ecosystem/standalone-extensions/posi/api/native-buffers), [constants](/docs/{{version}}/ecosystem/standalone-extensions/posi/api/constants)
+* **Shared libraries**: `dlopen`, `dlsym`, `dlclose` and `RTLD_LAZY`/`RTLD_NOW`/`RTLD_LOCAL`/`RTLD_GLOBAL`, `dlfcn.h` 1:1, with a handle registry. `config.m4` checks `dlfcn.h` and links libdl where `dlopen` lives there. [shared libraries](/docs/{{version}}/ecosystem/standalone-extensions/posi/api/shared-libraries), [constants](/docs/{{version}}/ecosystem/standalone-extensions/posi/api/constants)
+
 ### 2026-10-28
 
 * **Version**: 0.11.0 in `composer.json` and `PHP_POSI_VERSION` (`php_posi.h`); `branch-alias` `dev-main` is `0.11.x-dev`. Promoted with the Venusian 0.11 ecosystem. No API or behaviour change; built and loaded on Homebrew PHP 8.4 NTS and ZTS.
