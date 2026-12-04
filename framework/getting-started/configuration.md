@@ -324,6 +324,8 @@ The first time the app runs, Venusian creates the data directory and copies the 
 
 On every start, Venusian compares the running phar's size and modification time with the ones it recorded last time. When they differ, as they do after an upgrade or a rebuild, it deletes the cached `bootstrap/cache/*.php` files so they are rebuilt from the phar that is now running. A cache written by an older version could name providers or classes the new one no longer has. The user's storage and database are left alone.
 
+When the application uses a database (`main.use_database`), every start runs the migrations shipped inside the phar against it, so a first run without a seeded database is migrated, and so is the database an earlier build created when an upgrade adds migrations.
+
 You may ask the application whether it is running packaged:
 
 ```php
@@ -333,3 +335,13 @@ if (app()->runningPackaged()) {
 ```
 
 `packagedPaths` returns a `Voyager\Core\PackagedPaths` instance inside a phar and `null` everywhere else.
+
+### Packaged Assets
+
+Files your application hands to native libraries, such as images, fonts and sounds, live in its top-level `assets` directory. A native loader cannot open a `phar://` path, so `venusian build` ships `assets` as real files in the directory that holds the phar, and a packaged app reads them there. The `asset_path` helper and `app()->assetPath()` return that directory: `assets` beside the phar when packaged, `base_path('assets')` when running from source:
+
+```php
+$icon = asset_path('icons/app.png');
+```
+
+`app()->useAssetPath()` points both at another directory. Assets are never copied to the data directory: they stay read-only, inside the signed package.
