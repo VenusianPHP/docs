@@ -1,17 +1,17 @@
 # Overview
 
 [![CI](https://img.shields.io/github/actions/workflow/status/php-io-extensions/avkit/ci.yml?style=flat-square&label=CI)](https://github.com/php-io-extensions/avkit/actions/workflows/ci.yml)
-[![AVFoundation API](https://img.shields.io/badge/AVFoundation_API-3.5%25_%2893%2F2658%29-blue?style=flat-square)](https://github.com/php-io-extensions/avkit/blob/v0.11.3/SUPPORT.md)
+[![AVFoundation API](https://img.shields.io/badge/AVFoundation_API-3.5%25_%2893%2F2658%29-blue?style=flat-square)](https://github.com/php-io-extensions/avkit/blob/v0.11.4/SUPPORT.md)
 
-1:1 PHP bindings of AVFoundation, AVFAudio, AVKit, CoreMedia and CoreVideo, as classes and functions named after their native counterparts. Version 0.11.3. macOS only.
+1:1 PHP bindings of AVFoundation, AVFAudio, AVKit, CoreMedia and CoreVideo, as classes and functions named after their native counterparts. Version 0.11.4. macOS only.
 
-A handle is one PHP object per native object, retained while PHP holds it. Requires ext-appkit 0.11.2: avkit's classes are appkit objects, `AVPlayerView` is an appkit `NSView`, and an `NSURL`, `NSError`, `CGSize` or `CFTypeRef` is appkit's `NSURL`, `NSError`, `NSSize` or `CFType`. An `NSException` becomes appkit's `AppKitException`.
+A handle is one PHP object per native object, retained while PHP holds it. Requires ext-appkit 0.11.3: avkit's classes are appkit objects, `AVPlayerView` is an appkit `NSView`, and an `NSURL`, `NSError`, `CGSize` or `CFTypeRef` is appkit's `NSURL`, `NSError`, `NSSize` or `CFType`. An `NSException` becomes appkit's `AppKitException`.
 
 ## Requirements
 
 - macOS
 - PHP 8.4, NTS or ZTS
-- ext-appkit 0.11.2, installed first (avkit compiles against its headers and loads after it)
+- ext-appkit 0.11.3, installed first (avkit compiles against its headers and loads after it)
 
 ## Install
 
@@ -50,7 +50,7 @@ That builds into Homebrew `php@8.4` and `php@8.4-zts`, ad-hoc signs the `.so`, a
 
 ## Coverage
 
-[SUPPORT.md](https://github.com/php-io-extensions/avkit/blob/v0.11.3/SUPPORT.md) lists every method and property accessor that the SDK's AVFoundation,
+[SUPPORT.md](https://github.com/php-io-extensions/avkit/blob/v0.11.4/SUPPORT.md) lists every method and property accessor that the SDK's AVFoundation,
 AVFAudio, AVKit, CoreMedia and CoreVideo headers declare on a class or category, and their `AV`, `CM` and
 `CV` C functions, not deprecated or unavailable on macOS, each marked bound or not; protocol
 methods (delegates) are not counted. The API badge is computed from it. Regenerate both after a
