@@ -380,6 +380,7 @@
             - Core
                 - [Node orchestration](/docs/{{version}}/ecosystem/venusianphp-packages/installer/core/node-orchestration)
                 - [ExtensionsFlow](/docs/{{version}}/ecosystem/venusianphp-packages/installer/core/extensionsflow)
+                - [Topside flow](/docs/{{version}}/ecosystem/venusianphp-packages/installer/core/topsideflow)
             - Components
                 - [NewApplicationCommand](/docs/{{version}}/ecosystem/venusianphp-packages/installer/components/newapplicationcommand)
                 - [InstallExtensionCommand](/docs/{{version}}/ecosystem/venusianphp-packages/installer/components/installextensioncommand)
@@ -388,7 +389,7 @@
                 - [ProcessRunner](/docs/{{version}}/ecosystem/venusianphp-packages/installer/components/processrunner)
                 - [Host](/docs/{{version}}/ecosystem/venusianphp-packages/installer/components/host)
                 - [ChecklistPrompt](/docs/{{version}}/ecosystem/venusianphp-packages/installer/components/checklistprompt)
-                - [SummarizeExtensions](/docs/{{version}}/ecosystem/venusianphp-packages/installer/components/summarizeextensions)
+                - [SummarizeSteps](/docs/{{version}}/ecosystem/venusianphp-packages/installer/components/summarizesteps)
                 - [PackagistReleaseWatcher](/docs/{{version}}/ecosystem/venusianphp-packages/installer/components/packagistreleasewatcher)
                 - [ResolveDirectory](/docs/{{version}}/ecosystem/venusianphp-packages/installer/components/resolvedirectory)
                 - [PrepareSharedBag](/docs/{{version}}/ecosystem/venusianphp-packages/installer/components/preparesharedbag)

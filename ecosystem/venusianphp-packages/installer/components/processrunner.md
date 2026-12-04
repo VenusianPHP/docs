@@ -19,7 +19,6 @@ Used by [PackagistReleaseWatcher](/docs/{{version}}/ecosystem/venusianphp-packag
 ## Related
 
 - [PackagistReleaseWatcher](/docs/{{version}}/ecosystem/venusianphp-packages/installer/components/packagistreleasewatcher)
-- [ComposerProjectCreator](/docs/{{version}}/ecosystem/venusianphp-packages/installer/components/composerprojectcreator)
 - [Host](/docs/{{version}}/ecosystem/venusianphp-packages/installer/components/host)
 
 [^runner]: ProcessRunner
