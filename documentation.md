@@ -437,9 +437,9 @@
             - Guide
                 - [Session](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/session)
                 - [Windows and menus](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/windows-and-menus)
-                - [Staged windows](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/staged-windows)
                 - [Primitives](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/primitives)
                 - [Input](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/input)
+                - [Video](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/video)
             - Runbooks
                 - [Testing](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/runbooks/testing)
         - jovian/venusian-evdev
