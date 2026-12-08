@@ -17,7 +17,7 @@ $video->seek(0.5);
 `pause()`, `setControls()`, `position()`, `duration()` and `isPlaying()` work the same way. The view posts `VideoPlaying`, `VideoEnded` and `VideoFailed`.
 
 ```php
-// config/appkit.php
+// config/appkit.php (an entry in the file's returned array)
 'video' => [
     'driver' => env('APPKIT_VIDEO_DRIVER', 'webview'),
 ],
