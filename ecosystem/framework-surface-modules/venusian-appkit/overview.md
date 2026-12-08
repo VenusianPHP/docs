@@ -1,12 +1,13 @@
 # Overview
 
-AppKit toolkit driver for the Venusian Surface bridge.
+AppKit toolkit driver for Venusian Topside (the Surface toolkit layer): connects PHP to `NSApplication`, opens its windows, builds their menu bars and turns Topside's views into AppKit controls through ext-appkit.
 
 ## Requirements
 
 - macOS (AppKit through ext-appkit).
-- PHP `~8.4.27||^8.5.12`, ext-appkit ^0.11.
-- `venusian-surface/contracts`, `venusian-surface/windows`, `venusian-surface/bridge` and `venusian-surface/human-input` ^0.11, `venusian-voyager/nuts-and-bolts` ^0.11.
+- PHP `~8.4.27||^8.5.12`, ext-appkit ^0.11.3.
+- `venusian-surface/toolkits` and `venusian-surface/contracts` ^0.11, `venusian-voyager/nuts-and-bolts` ^0.11.
+- Suggested: `jovian/venusian-avkit` for the `avkit` video driver; ext-metal, ext-opengl, ext-sdl3 and ext-vulkan for the rendering engines.
 
 ## Install
 
@@ -14,9 +15,28 @@ AppKit toolkit driver for the Venusian Surface bridge.
 composer require jovian/venusian-appkit
 ```
 
-The latest tag is v0.11.0.
+The latest tag is v0.11.3.
 
-The provider (`VenusianAppkitServiceProvider`) is discovered through `extra.venusian.providers`.
+> [!NOTE]
+> From v0.11.2 the driver is built on the Surface toolkit layer (`venusian-surface/toolkits`): `Appkit`, `AppkitSession`, `AppkitAdapterDriver` and `AppkitWindow` replace the bridge session and driver, and the primitives (`src/UI`) sit on Topside's TK classes. The sections below and the guide pages still describe the v0.11.0 bridge-era driver (`AppkitBridgeDriver`, `AppkitCanvas`, staged windows) and are being brought up to date.
+
+The provider (`VenusianAppkitServiceProvider`, a `ToolkitAdapterServiceProvider`) is discovered through `extra.venusian.providers` and builds no driver until `toolkits.default` asks for `appkit`.
+
+## Video
+
+`AppkitVideo` (Topside's `TKVideo`) plays a file or an https URL through the driver named in `appkit.video.driver` (env `APPKIT_VIDEO_DRIVER`, default `webview`):
+
+* `webview`: shows the media as a `WKWebView`'s document.
+* `avkit`: an `AVPlayer` in an `AVPlayerView`, through `jovian/venusian-avkit` (a suggestion, checked when the driver is made).
+
+Another package or the app adds a driver with `AppkitAdapterDriver::video()->extend()`.
+
+```php
+// config/appkit.php
+'video' => [
+    'driver' => env('APPKIT_VIDEO_DRIVER', 'webview'),
+],
+```
 
 ## Canvas
 
