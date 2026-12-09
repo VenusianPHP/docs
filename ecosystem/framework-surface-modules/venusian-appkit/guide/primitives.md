@@ -63,6 +63,8 @@ Topside's optional hooks are overridden only where AppKit shows the setting itse
 | Padding (grid) | Per side: the constants pinning the `NSGridView` inside its plain view. |
 | Margin in a column or row | Across the axis: added to the padding in the child's constraints (CENTER centres in the room the two sides leave). Between shown children: `setCustomSpacingAfterView` is the spacing plus the margins facing each other. Before the first and after the last shown child: added to the padding in the edge insets. Recomputed on attach, detach, show, hide, reorder, spacing and padding. Left and right are leading and trailing in a left-to-right layout. |
 | Margin of a tab page | The constants of the page's pins inside its item's view (`PinsInMargin`, none while the page is hidden); the tab view's least size counts it. |
+| Margin in a scroll view | The constants of the content's pins inside a holder `NSView` that is the document (`PinsInMargin`, none while the content is hidden), the holder pinned to the clip view as the content was. Not `NSScrollView`'s content insets, which inset the scrollers too. |
+| Margin of a split pane | The constants of the child's pins inside the pane's holder `NSView` (`PinsInMargin`, none while the child is hidden); the holder is hidden while the child is. The divider's constraint is on the first pane. |
 | Tooltip | `NSView::setToolTip`. |
 | Border | The layer's `borderWidth` and `borderColor`, inside the bounds. A null colour is `NSColor::separatorColor`, the system line colour, resolved when the border is set (a layer keeps a CGColor, which does not follow a later appearance change). Width 0 takes it away. |
 | Cursor | `AppkitPointer`: an `NSTrackingArea` (cursor update, enter and exit, visible rect, active app) owned by the view, and one shared local monitor. A cursor update or enter with the pointer inside sets the `NSCursor`; the update on leaving goes to AppKit, which shows its arrow again. ARROW arrow, POINTER pointing hand, TEXT I-beam, CROSSHAIR crosshair, GRAB open hand, GRABBING closed hand, NOT_ALLOWED operation-not-allowed, RESIZE_HORIZONTAL and RESIZE_VERTICAL resize left-right and up-down, RESIZE_NWSE and RESIZE_NESW the diagonal frame-resize cursors. A text field shows a cursor set on it while not editing. |
@@ -88,8 +90,6 @@ Left unshown on AppKit:
 |---|---|
 | `Cursor::MOVE` | AppKit has no move cursor. |
 | Margin in a grid | `NSGridView`'s own space is a whole row's or column's padding, which moves every cell in that line. |
-| Margin in a scroll view | Not `NSScrollView`'s content insets, which inset the scrollers too. The document is a holder `NSView` with the content pinned inside it by its margin (`PinsInMargin`), the holder pinned to the clip view as the content was. |
-| Margin of a split pane | Each pane is a holder `NSView` with the child pinned inside it by its margin, hidden while the child is. The divider's constraint is on the first pane. |
 | Margin of the window's content | The window's content column has no container to keep it. |
 | A frameless search field | Without its bezel the field editor covers the whole field, so the text runs under the magnifier and sits at the top of a taller field. A search field keeps its bezel. |
 | A plain borderless field taller than its text | `NSTextField` draws its text at the top and has no vertical alignment. A row that centres the field at its natural height does it. |

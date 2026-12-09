@@ -6,6 +6,8 @@ How `AppkitVideo` (Topside's `TKVideo`) plays a file or an https URL through a v
 
 A video view takes a source that is an absolute file path, a `file://` URL or an `https://` URL, and plays it in the view with the calls and mail `TKVideo` already defines. The app picks the player with one config value, `webview` (the default) or `avkit`.
 
+Video needs Topside 0.11.4 or later (`venusian-surface/toolkits` and `venusian-surface/contracts` ^0.11.4). Topside 0.11.3 has no concrete `TKVideo` and no `Video*` mail, so the example below does not run on it.
+
 ```php
 $video = $window->column('root')->video('player')->fill(true, true);
 $video->setMuted(true)->setLoop(true);
@@ -14,7 +16,7 @@ $video->play();
 $video->seek(0.5);
 ```
 
-`pause()`, `setControls()`, `position()`, `duration()` and `isPlaying()` work the same way. The view posts `VideoPlaying`, `VideoEnded` and `VideoFailed`.
+`pause()`, `setControls()`, `position()`, `duration()` and `isPlaying()` work the same way. The view posts `VideoPlaying`, `VideoPaused`, `VideoEnded` and `VideoFailed`.
 
 ```php
 // config/appkit.php (an entry in the file's returned array)

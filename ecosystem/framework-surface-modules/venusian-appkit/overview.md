@@ -7,6 +7,7 @@ AppKit toolkit driver for Venusian Topside (the Surface toolkit layer): connects
 - macOS (AppKit through ext-appkit).
 - PHP `~8.4.27||^8.5.12`, ext-appkit ^0.11.3.
 - `venusian-surface/toolkits` and `venusian-surface/contracts` ^0.11, `venusian-voyager/nuts-and-bolts` ^0.11.
+- For video: `venusian-surface/toolkits` and `venusian-surface/contracts` 0.11.4 or later (Topside 0.11.3 has no concrete `TKVideo`).
 - Suggested: `jovian/venusian-avkit` (with ext-avkit) for the `avkit` video driver.
 
 ## Install
