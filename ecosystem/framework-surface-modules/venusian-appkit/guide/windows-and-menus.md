@@ -1,79 +1,89 @@
 # Windows and menus
 
-NSWindow per name, delegate mail, one app-wide NSMenu bar, default bar, About panel.
+An `NSWindow` wired to Topside's window lifecycle, alerts and save panels as sheets, and a menu bar with one `NSMenu` per window and one for none key.
 
 ## Window
 
-`AppkitWindow implements ToolkitWindow`. `NSWindow` titled + closable + miniaturizable + resizable, buffered, centred, title = name; `setReleasedWhenClosed(false)` (PHP holds it).[^window]
+`AppkitWindow` extends `Surface\Toolkits\ToolkitWindow`. The close path, confirm-close, `close()` from code, resize mail and the `settle()` call after each pump are Topside's. This class builds the native window and connects its delegate to them.
 
-`ObjCDelegate('NSWindowDelegate')`, kept on the window object (AppKit holds delegates weakly):
+```php
+$window = $driver->open('main', 400, 300);
+$window->setTitle('Main Window')->present();
+```
 
-| Selector | Effect |
+### Native window
+
+* `ObjCKeyWindow::initWithContentRectStyleMaskBackingDefer`: titled, closable, miniaturizable and resizable; buffered.
+* `setReleasedWhenClosed(false)`, the title is the window's name, `center()`, and `setAutorecalculatesKeyViewLoop(true)`, so Tab walks views in on-screen order.
+* `native()` is the `NSWindow`. `size()` is the content view's frame in points; it throws once the window is closed.
+* `adapter()` is the `AppkitAdapterDriver` that opened the window.
+
+### Delegate
+
+One `ObjCDelegate('NSWindowDelegate')`, kept on the window because AppKit holds delegates weakly.
+
+| Selector | Goes to |
 |---|---|
-| `windowDidBecomeKey:` | install own bar, or the default bar when it has none (a child: the default bar, blocked); post `WindowFocused` |
-| `windowShouldClose:` | the close button: while `confirmClose()`, post `WindowCloseRequested` and answer NO |
-| `windowDidResignKey:` | driver shows the default bar unless another of ours is key |
-| `windowDidResize:` | `postLatest("window.resized.<name>", WindowResized)`: one per pump, last size |
-| `windowWillClose:` | the one close path, window still alive: remove the content tree, `forgetLatest` the window's resize, post `WindowClosed`, driver forgets the name |
+| `windowDidBecomeKey:` | `gainedFocus()`, which shows the window's [bar](#menu-bar) there and then, then `WindowFocused`. |
+| `windowDidResignKey:` | `lostFocus()`: the default bar. |
+| `windowShouldClose:` | `allowsUserClose()`: false keeps the window while it is confirming. |
+| `windowWillClose:` | The close path. |
+| `windowDidResize:` | `resized()` with the content view's size: one `WindowResized` per pump. |
+| `windowDidChangeBackingProperties:` | `WindowScaleChanged` when the backing scale differs from the last one posted. |
 
-* `close()` → the child's `close()` first; a child calls `endSheet` on the parent; then `NSWindow::close()` (it never asks `windowShouldClose:`, so a confirming window closes); `windowWillClose:` runs inside it (also for a window never shown). AppKit hides a parent's sheet on close but does not end it, so the order matters.
-* `present()` → `activateIgnoringOtherApps(true)` + `makeKeyAndOrderFront`. A child is a sheet: its parent is presented first when hidden, then `beginSheetCompletionHandler(child, null)` one time. AppKit disables the parent's close button while the sheet is attached; a sheet has no close button.
-* Button roles (`AppkitButtonKeys`, a session tap like the right clicks): Return (36) / keypad Enter (76) → the DEFAULT holder, Esc (53) → the CANCEL holder, with no Cmd/Ctrl/Opt/Shift; the key is withheld and the button gets `performClick`. Return goes on to a focused text area (`AppkitTextArea::textView()` is the first responder). A holder that is disabled, hidden or out of the window (a tab not selected) lets the key go on. Esc in a child with no cancel holder is `userClose()`. The DEFAULT holder has key equivalent `"\r"` for the default-button look; a focused `NSTextView` keeps Return, and a disabled or hidden button never fires it (probe 2026-10-20). A focused `NSTextField` with an action would send its action and then click the default button: the tap prevents that.
-* `native()` → `NSWindow`; `menuBar()` → `AppkitMenuBar`; `isKey()`.
-* Hosts primitives (`HostsPrimitives`): one content container pinned to the content view's four edges; `size()` = content view; `view()`/`uuid()`/`content()` throw once closed. See [primitives](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/primitives).
+### Present and close
+
+* `present()`: a child window begins a sheet on its parent (presenting a hidden parent first); a top-level window activates the app and runs `makeKeyAndOrderFront`.
+* `closeNative()` is `NSWindow::close()`. It sends `windowWillClose:` and skips `windowShouldClose:`, so a confirming window closes too.
+* `releaseNative()` drops the content constraints and sets the delegate to null before letting the window go, because the `NSWindow` can outlive the PHP object.
+
+### Alert
+
+`showAlert()` begins an `NSAlert` as a sheet on the window (`beginSheetModalForWindowCompletionHandler`), with the buttons added in order, the first rightmost. Every button's key equivalent is set: Return on the default, Esc on the cancel. A button holds one key, so when the default is also the cancel, Esc presses none, as in every AppKit alert. The style maps to `NSAlertStyle` (info, warning, critical), and a suppression text becomes the alert's suppression button. There is no title, because a sheet has none. `closeAlert()` ends the sheet before the window closes.
+
+### Save panel
+
+`showSave()` begins an `NSSavePanel` as a sheet on the window. The request's name is the panel's `nameFieldStringValue`, its directory the `directoryURL` (`NSURL::fileURLWithPath`), and its title the panel's `message`, because a sheet has no title bar. AppKit asks itself before replacing a file. The completion handler answers `saveAnswered()` (the `SaveAnswered` mail) with the panel's `URL()->path()` for `NSModalResponseOK` and null otherwise. `closeSave()` ends the sheet with `NSModalResponseCancel` before the window closes; the handler then finds the panel gone and posts nothing.
+
+### Opening a URL
+
+`openUrl()` calls `NSWorkspace::sharedWorkspace()->openURL()` with the address as an `NSURL`.
+
+### Not ported yet
+
+The package's own notes list these as not ported from the bridge-era window: focus tracking, window and button-role keys, right clicks, and the clipboard compare on key. A button's Return and Esc roles still work as key equivalents (see [Primitives](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/primitives)), and every primitive has `focus()` and `hasFocus()`.
 
 ## Menu bar
 
-`AppkitMenuBar`: profile → `NSMenu` (`MainMenu`), one `NSMenuItem` + submenu per folder; a folder autoenables only if it holds an edit role, else autoenable off. `install()` = `NSApplication::setMainMenu`.[^bar]
+`AppkitMenuBar` is Topside's `TKMenuBar` on AppKit. It is told single operations (`insert`, `remove`, `move`, `change`) and keeps no rule of the menus. `show()` is `setMainMenu`, called from `windowDidBecomeKey:` and, for the default bar, from `windowDidResignKey:`.
 
-* Leaf: `NSMenuItem(label, action:, keyEquivalent($keys))` + `setKeyEquivalentModifierMask(modifierMask($keys))`: letters lower case, Shift only in the mask; function keys as their `NS*FunctionKey` characters; Backspace = `NSBackspaceCharacter` (the Delete key's U+007F chooses it); Escape `"\e"`. AppKit matches Shift exactly only for key events that carry their Quartz event (tests: `CGEvent::createKeyboardEvent` → `NSEvent::eventWithCGEvent`).
-* Enabled state: `MenuStates`; `apply(id)` for the node and every node below it. Autoenable off → `setEnabled(effective)`. Autoenable on (a folder with edit roles; AppKit ignores `setEnabled`): item → action `ObjCTarget::ACTION` or null; folder → target itself + `DISABLED_FOLDER` (`venusianDisabledFolder:`, not implemented) or a no-op `ObjCTarget` + `ObjCTarget::ACTION` (a validated-disabled folder with no action stays disabled). Edit roles keep their actions. A disabled folder's children never match a key equivalent.
-* Edit role (`EDIT`): `NSMenuItem(label, undo:|redo:|cut:|copy:|paste:|selectAll:, z|Z|x|c|v|a)`, no target → first responder; greys out when nothing focused takes it. Posts nothing. macOS routes Cmd-C etc. to text fields only through these.
-* One `ObjCTarget` per other leaf, kept in the bar (targets are weak): About → session About panel; Quit → `QuitRequested(window)`; toggle → flip state, `MenuToggled`; else `MenuActivated`.
-* `setToggle`/`isToggled` → item state, no mail. `item(id)` for tests.
+### Natives
 
-## Default bar
+| What | How |
+|---|---|
+| A node's place | After the last native of the sibling before it. Indexes cannot be counted, because macOS appends items of its own. |
+| A choice | One item per option, with its state. |
+| Disabled in a menu | An item has no action; a submenu has an action its target does not answer. Submenus validate, so `setEnabled` is ignored there. |
+| Disabled in the bar | `setEnabled`: the bar does not validate. |
+| Edit, window and hide kinds | AppKit's selectors with no target, up the responder chain. Paste and Match Style is `pasteAsPlainText:` (a field editor is an `NSTextView`). |
+| Quit, replaced kinds, the app's items | An `ObjCTarget` calling `activated(uuid)`; it holds the bar weakly. |
+| About panel | `AppkitSession::showAbout()`. See [Session](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/session#about-panel). |
 
-`setDefaultMenuBar(profile)`: same profile instance → no-op; else rebuilt (window `null`: items post `''`, Quit posts `null`). `showDefaultMenuBar()` installs it unless one of our windows is key; `installDefaultMenuBar(blocked)` installs unconditionally (bar-less key window). `null` profile → empty `MainMenu`. Blocked (a child is key): `AppkitMenuBar::block(true)` shows every item but the edit roles as disabled, `MenuStates` unchanged; every other install unblocks it.[^driver]
+### A key with no Primary, Ctrl or Alt
 
-[^window]: AppkitWindow
-[^bar]: AppkitMenuBar
-[^driver]: AppkitBridgeDriver
+AppKit asks the main menu before the focused view. `AppkitMenuKeys` withholds such an event from the pump and dispatches it with those items' key equivalents off, so the widget gets it. When no responder uses it, the window's `keyDown:` gives it to the menu.
 
-## Right clicks
+A text view passes nothing on. With one focused, the menu is asked first only for the keys text does not use: F1 to F12, except F5 alone (`complete:` in the system's `StandardKeyBinding.dict`).
 
-`AppkitRightClicks` per window taps the session: `AppkitSession::pump()` shows each dequeued `NSEvent` to its taps before `sendEvent:`. `RIGHT_MOUSE_DOWN` (two-finger and Magic Mouse right clicks arrive as it), or `LEFT_MOUSE_DOWN` with `NSEventModifierFlags::CONTROL`, for this window's `windowNumber` → `contentView->hitTest:` (point in the frame view), walk `superview` to the first view a registry primitive owns (`native()` or `placedView()`) → `View\RightClicked`; the content view → `WindowRightClicked`; nil (title bar) → nothing; disabled primitive or group → nothing. Points top-left: `convertPoint:fromView:nil`, y turned round unless `isFlipped`. The tap holds the window weakly and no NSWindow, and untaps on close or when it finds its window gone: a tap that kept a closed NSWindow alive put events in the queue that ended a later pump early. A push button's bounds run 7 points past its bezel on every side, outside what its superview shows.
+### What macOS does by itself
 
-Context menus (slice 27): after `View\RightClicked`, the menu of the primitive or its nearest enabled group with one opens. `AppkitContextMenu` fills an `NSMenu` as the bar fills a folder (separators, submenus; `ObjCTarget`s kept alive by it) and tracks it with `popUpMenuPositioningItem:atLocation:inView:` at the press in the primitive's view. Modal: the sketch's loop waits while it is open, as with the menu bar; a chosen item's target posts `MenuActivated` during tracking. The tap then `withhold()`s the press, and `AppkitSession::pump()` does not dispatch a withheld event, so the view's own menu (a text field's) stays shut. `openMenu()` is the last one built.
+Measured on 2026-11-22:
 
-Canvas clicks (slice 28): `AppkitCanvasClicks` per window, a second tap on the session. `LEFT_MOUSE_DOWN` without Control (Ctrl-click is a right click) → `hitTest:` walked up superviews to a canvas's `native()` or `placedView()` (a lent surface's view sits inside), enabled with its groups → the press point from its top-left (`AppkitRightClicks::topLeft`); `LEFT_MOUSE_DRAGGED` more than 3 points (NSEvent's default drag threshold) cancels; `LEFT_MOUSE_UP` over the same canvas → `View\CanvasClicked` (`view.clicked`) at the press point. No hold rule: macOS has no long-press right click. Untaps when its window closes.
+* A menu titled Edit gets AutoFill, Start Dictation and Emoji & Symbols. A full screen item's key is shown as Fn-F, with Ctrl-Cmd-F on a hidden alternate.
+* Each `setMainMenu` adds more hidden copies of those. `show()` removes exact repeats.
+* macOS matches a key equivalent on the event's key, so a rebuilt `NSEvent` (one given a window number) does not match as a real one does.
+* Cmd-Shift-Q and Cmd-Shift-/ do not reach an item.
 
-The routing is shared: `AppkitCanvasClicks::canvasAt(window, point)` is public static, and the pointer below uses it.
+### Checked
 
-## Canvas pointer
-
-Canvas pointer and wheel (C4): `AppkitCanvasPointer` per window, a third tap on the session, tapped after `AppkitRightClicks`: their context menu runs inside their tap, before this one sees the press, and withholds it, so a press that arrives withheld opened a menu that has already taken its release.
-
-* `see()` keeps this window's events (window number) and hands them to `seen(event, windowPoint)`, which is public: an `NSEvent` made from a `CGEvent` (scroll wheels, the other buttons) reads window number 0, so tests call it with a point.
-* `LEFT/RIGHT/OTHER_MOUSE_DOWN` on a watching canvas (`canvasAt`, enabled with its groups) owns the press and posts `CanvasPressed` (`clickCount()`); `…_DRAGGED` posts `CanvasDragged` only when the point changed; the owning button's `…_UP` posts `CanvasReleased`. Points from `AppkitRightClicks::topLeft` on the view `canvasAt` found, so drags outside the canvas and the window come out negative or past its size. Buttons: left and right by type, the others by `buttonNumber()` (2 middle, 3 X1, 4 X2; others post nothing). Modifiers through `AppkitInputEngine::modifiers()`.
-* Another button's press or release posts nothing while a press is owned. A withheld press ends the owned press at its last point (`interrupt()`); a withheld press that starts one posts `CanvasPressed` and `CanvasReleased` together.
-* Every event of an owned press re-checks the canvas: removed, no longer watching, or disabled itself or inside a group drops the press silently.
-* `SCROLL_WHEEL` over a watching canvas → `CanvasWheeled(-scrollingDeltaX, -scrollingDeltaY, hasPreciseScrollingDeltas)`, and the event is withheld from dispatch, so an enclosing scroll view never scrolls with it. Non-precise deltas are lines: a notch is 1.0 as it comes.
-* Untaps when its window closes.
-
-## Focus and window keys
-
-* Focus (`AppkitFocus`): after each event the session dispatches (`AppkitSession::afterDispatch`), the window's `firstResponder` is compared with the holder last seen. Inside one event the responder can pass through the window (Return in a text field ends editing, then selects the field again), so it is not observed tick by tick. The holder is the primitive whose `focusView()` (the native, or a text area's `NSTextView`, a table's `NSTableView`, a tree's `NSOutlineView`) is the responder or its nearest superview (a text field's field editor). `focus()`, `present()`, hide, disable and a canvas that stops being focusable run inside `quietly()`: no mail, and the holder after it is what the user's next move leaves. A window not yet key when presented absorbs the first responder AppKit sets on becoming key. Holders are weak references.
-* `focus()` refuses a focus view that is out of the window or answers `acceptsFirstResponder` NO: `makeFirstResponder:` takes any view.
-* A canvas's native is an `ObjCFocusView`; its `acceptsFirstResponder` handler answers `isFocusable()`. `AppkitFocus` is also a tap: a left press (no Control) on a focusable canvas makes it first responder before dispatch, since a lent `NSOpenGLView` over it takes none.
-* Window keys (`AppkitWindowKeys`): the window is an `ObjCKeyWindow`; its `keyDown:` handler posts `WindowKeyPressed` (key from `MacKeycodes::key(keyCode)`, text from `charactersIgnoringModifiers` without control characters and U+F700–U+F8FF, modifiers from `AppkitInputEngine::modifiers`, `isARepeat`) and returns true. Tab (key code 48) returns false, so NSWindow walks the key-view loop (`setAutorecalculatesKeyViewLoop(true)`), except true while the focused canvas takes Tab. A field editor takes every key it is sent, so no key reaches `keyDown:` from a text input.
-
-## Dialogs
-
-Dialogs (C7): `AppkitDialogs extends ToolkitDialogs` (Surface holds the request ids and the one-modal-per-parent rule). Every alert and panel is a sheet on its parent's `NSWindow`.
-
-* Alert: `NSAlert`; each button's key equivalent is `"\r"` for the default, `"\e"` for the cancel, `""` for the rest (AppKit gives Return to the first button otherwise). When the default is also the cancel, `AppkitAlertEscape`, a tap on the session, answers Esc (key code 53) at the alert's window with `endSheetReturnCode(…, NSAlertFirstButtonReturn + cancel)`. The completion block answers `code - NSAlertFirstButtonReturn`.
-* Panels: `NSOpenPanel` (files, folders, multiple) and `NSSavePanel`; `title` is the panel's message; a request directory that is a folder is the `directoryURL`. `NSModalResponseOK` answers the chosen paths, any other response `[]`.
-* `closeOn(parent)` (from `AppkitWindow::close()`, after the child) forgets the id, ends the sheet with `NSModalResponseCancel`, then posts `-1` / `[]`; the late completion block finds no id and posts nothing. `shouldClose()` refuses the close button while `openOn()` has an id.
-* Closures given to AppKit reach `AppkitDialogs` through `WeakReference` from `static` closures.
-* An `NSOpenPanel` sheet posts the private event type 21; `NSEvent::type()` reads it as the int.
+`tests/Windowless` runs on NTS and ZTS with nothing on screen. Not checked there, because a hidden window cannot be key: AppKit routing a real key press, the edit items through the responder chain, the About panel shown, and the swap from a real focus change.

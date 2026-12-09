@@ -2,13 +2,21 @@
 
 What changed in this package, newest first.
 
+### 2026-11-28
+
+* **v0.11.3**: requires ext-appkit ^0.11.3. Video views (`AppkitVideo` on `TKVideo`) with a configurable driver, `appkit.video.driver`: `webview` (default, a `WKWebView`) or `avkit` (an `AVPlayer` in an `AVPlayerView`, through the suggested `jovian/venusian-avkit`); more drivers through `AppkitAdapterDriver::video()->extend()`. Also new: `AppkitWebView`, `AppkitOverlay`, `AppkitFlow`, alerts and save panels as sheets, `openUrl()`, `applyColorScheme()` (dark, light or system appearance), the help button style, label truncation, margins and padding per side, clickable groups and `MOVE_*` transitions, sliders that post during a drag, and `StandardKind::PASTE_AND_MATCH_STYLE` as `pasteAsPlainText:`. [overview](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/overview#video)
+
+### 2026-11-23
+
+* **v0.11.2**: the driver moves onto the Surface toolkit layer. Requires ext-appkit ^0.11.2, `venusian-surface/toolkits` and `venusian-surface/contracts` ^0.11 (no longer `venusian-surface/bridge`, `windows` or `human-input`). `Appkit`, `AppkitSession`, `AppkitAdapterDriver` and `AppkitWindow` replace the bridge session and driver; the provider is a `ToolkitAdapterServiceProvider` that builds no driver until `toolkits.default` asks for `appkit`; the primitives and menu bar sit on Topside's TK classes. [overview](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/overview)
+
 ### 2026-11-08
 
-* Staged input: `watchInput()` on a staged window posts mouse and key mail like a canvas's (a session tap for the mouse, a first-responder focus view for keys and committed text). System accent: `systemAccent()` on the driver gives System Settings' accent (`NSColor controlAccentColor`) in sRGB. Window delegates are detached on close, so late notifications never reach a closed window. Released in v0.11.0. [overview](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/overview#staged-windows)
+* Staged input: `watchInput()` on a staged window posts mouse and key mail like a canvas's (a session tap for the mouse, a first-responder focus view for keys and committed text). System accent: `systemAccent()` on the driver gives System Settings' accent (`NSColor controlAccentColor`) in sRGB. Window delegates are detached on close, so late notifications never reach a closed window. Released in v0.11.0. [overview](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/overview)
 
 ### 2026-11-07
 
-* Canvas format: BGRA8 is the native canvas format (`framebuffers.native_canvas_format`), shown by Core Animation with no per-frame conversion; the `CGImage` bitmap info follows the framebuffer's format. Released in v0.11.0. [overview](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/overview#canvas)
+* Canvas format: BGRA8 is the native canvas format (`framebuffers.native_canvas_format`), shown by Core Animation with no per-frame conversion; the `CGImage` bitmap info follows the framebuffer's format. Released in v0.11.0. [overview](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/overview)
 
 ### 2026-11-05
 
@@ -20,7 +28,7 @@ What changed in this package, newest first.
 
 ### 2026-10-27
 
-* Dialogs: `AlertStyle` maps to `NSAlertStyle`, a suppression button reports `suppressed` in the answer, and `native($id)`; `supports()` gives only `ShowHidden` (a sheet has no title bar). Open and save panel filters become UTTypes (`*` or `*.*` allows every type; a pattern with no plain extension throws `InvalidArgumentException`) and honour `showHidden`. `AppkitClipboard` extends `ToolkitClipboard`, answers text reads and `hasText()`, and posts `ClipboardChanged` on its own `setText()` and when the pasteboard's `changeCount` moved by the time a window becomes key. Released in v0.11.0. [windows and menus](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/windows-and-menus#dialogs)
+* Dialogs: `AlertStyle` maps to `NSAlertStyle`, a suppression button reports `suppressed` in the answer, and `native($id)`; `supports()` gives only `ShowHidden` (a sheet has no title bar). Open and save panel filters become UTTypes (`*` or `*.*` allows every type; a pattern with no plain extension throws `InvalidArgumentException`) and honour `showHidden`. `AppkitClipboard` extends `ToolkitClipboard`, answers text reads and `hasText()`, and posts `ClipboardChanged` on its own `setText()` and when the pasteboard's `changeCount` moved by the time a window becomes key. Released in v0.11.0. [windows and menus](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/windows-and-menus)
 * Canvas keys: `AppkitCanvasKeys` on each canvas's focus view posts `KeyPressed`, `KeyReleased`, `TextCommitted` and `EditCommanded` while it is first responder. A focused canvas takes every key, so `WindowKeyPressed` posts only when no canvas is focused; Tab and Shift-Tab move along the key-view loop unless the canvas takes Tab. Released in v0.11.0.
 
 ### 2026-10-26
@@ -31,18 +39,18 @@ What changed in this package, newest first.
 ### 2026-10-23
 
 * v0.10.5 tracks Surface v0.10.5. Requires ext-appkit ^0.10.5 and Surface contracts and windows ^0.10.5. [overview](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/overview)
-* `AppkitTree`: TKTree over an `NSOutlineView`, one cached `NSString` item per node id, label cells in the node's colours; `NodeSelected`, `NodeExpanded` and `NodeActivated` (double click, Return / Enter) post only for user actions. [overview](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/overview#trees)
-* Canvas pointer and wheel: `AppkitCanvasPointer` posts `CanvasPressed`, `CanvasDragged`, `CanvasReleased` and `CanvasWheeled` for a canvas that watches the pointer, one press owned at a time; a wheel over it is withheld from dispatch. [windows and menus](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/windows-and-menus#canvas-pointer)
+* `AppkitTree`: TKTree over an `NSOutlineView`, one cached `NSString` item per node id, label cells in the node's colours; `NodeSelected`, `NodeExpanded` and `NodeActivated` (double click, Return / Enter) post only for user actions. [overview](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/primitives)
+* Canvas pointer and wheel: `AppkitCanvasPointer` posts `CanvasPressed`, `CanvasDragged`, `CanvasReleased` and `CanvasWheeled` for a canvas that watches the pointer, one press owned at a time; a wheel over it is withheld from dispatch. [windows and menus](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/windows-and-menus)
 * Menu enabled state and accelerators: `setItemEnabled()` / `isItemEnabled()` on bars, windows and the default bar; `'keys'` accelerators become key equivalents and modifier masks. [windows and menus](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/windows-and-menus#menu-bar)
 * Child windows are sheets on their parent; `confirmClose()` posts `WindowCloseRequested` from `windowShouldClose:`; button roles (`AppkitButtonKeys`: Return / Enter to the default button, Esc to the cancel button); the default bar is blocked while a child is key. [windows and menus](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/windows-and-menus#window)
-* Focus and window keys: `focus()` / `hasFocus()` on every primitive, `focused()` / `setInitialFocus()` on the window, `FocusLost` / `FocusGained` for the user's moves (`AppkitFocus`), focusable canvases, `WindowKeyPressed` from the window's `keyDown:` (`AppkitWindowKeys`). A text input posts `TextSubmitted` only for Return and keypad Enter. [windows and menus](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/windows-and-menus#focus-and-window-keys)
-* Dialogs, clipboard and desktop: `AppkitDialogs` (alerts and open / save panels as sheets), `AppkitClipboard` (`NSPasteboard`), `AppkitDesktop` (`NSWorkspace`). [windows and menus](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/windows-and-menus#dialogs)
+* Focus and window keys: `focus()` / `hasFocus()` on every primitive, `focused()` / `setInitialFocus()` on the window, `FocusLost` / `FocusGained` for the user's moves (`AppkitFocus`), focusable canvases, `WindowKeyPressed` from the window's `keyDown:` (`AppkitWindowKeys`). A text input posts `TextSubmitted` only for Return and keypad Enter. [windows and menus](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/windows-and-menus)
+* Dialogs, clipboard and desktop: `AppkitDialogs` (alerts and open / save panels as sheets), `AppkitClipboard` (`NSPasteboard`), `AppkitDesktop` (`NSWorkspace`). [windows and menus](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/windows-and-menus)
 * Removed primitives are freed: the glue objects reach their primitive through a `WeakReference`.
 
 ### 2026-10-18
 
-* v0.10.4: composes on ext-appkit ^0.10.2's 1:1 bindings (layer setters through `layer()`, `ObjCStageWindow` key / main answers from `focusable`, the GL view's draw handler making its context current and flushing it, CG and I/O Kit return codes as `WindowException`). Requires ext-appkit ^0.10.2. [staged windows](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/staged-windows)
-* `AppkitSplitView` (`NSSplitView`, equal first layout, positions as fractions, `SplitMoved` at the end of a divider drag) and `AppkitTabView` (`NSTabView`, `TabSelected` for user switches). [overview](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/overview#split-and-tab-views)
+* v0.10.4: composes on ext-appkit ^0.10.2's 1:1 bindings (layer setters through `layer()`, `ObjCStageWindow` key / main answers from `focusable`, the GL view's draw handler making its context current and flushing it, CG and I/O Kit return codes as `WindowException`). Requires ext-appkit ^0.10.2. [staged windows](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/overview)
+* `AppkitSplitView` (`NSSplitView`, equal first layout, positions as fractions, `SplitMoved` at the end of a divider drag) and `AppkitTabView` (`NSTabView`, `TabSelected` for user switches). [overview](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/primitives)
 
 ### 2026-10-15
 
@@ -62,7 +70,7 @@ What changed in this package, newest first.
 
 ### 2026-10-08
 
-* The driver stages windows: `AppkitStagedWindow` and `AppkitDisplays`. Lending moved from `AppkitCanvas` into `LendsAppkitSurfaces`, shared with staged windows. `applyPixels()` takes the damage list. [staged windows](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/staged-windows)
+* The driver stages windows: `AppkitStagedWindow` and `AppkitDisplays`. Lending moved from `AppkitCanvas` into `LendsAppkitSurfaces`, shared with staged windows. `applyPixels()` takes the damage list. [staged windows](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/overview)
 
 ### 2026-10-06
 

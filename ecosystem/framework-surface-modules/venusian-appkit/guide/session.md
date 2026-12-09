@@ -1,27 +1,42 @@
 # Session
 
-NSApplication session - launch once, Dock presence on connect, event pump with budget, CFFileDescriptor wake.
+`NSApplication` launched once, Dock presence while connected, an event pump with a budget, and a wake from the event loop.
 
-## Overview
+## Classes
 
-`AppkitSession extends Surface\Bridge\BridgedToolkitSession`; built and cached by `AppkitBridgeDriver::connect()`. macOS only (needs ext-appkit).[^driver]
+Three classes, on Topside's toolkit layer:
 
-| Hook | AppKit calls |
+| Class | Extends / implements | Job |
+|---|---|---|
+| `AppkitAdapterDriver` | `Surface\Toolkits\Drivers\ToolkitAdapterDriver` | Refuses off macOS and without ext-appkit; declares `AppkitWindow` as its window class, `AppkitMenuBar` as its menu bar and the primitive map. |
+| `AppkitSession` | `Surface\Toolkits\ToolkitSession` | Builds the `Appkit` toolkit once: sets the delegate, then `finishLaunching()`. Applies the colour scheme and shows the About panel. |
+| `Appkit` | `Surface\Contracts\Toolkits\Toolkit` | The AppKit calls below. |
+
+The window list and the settle after each pump are Topside's (`ToolkitSession`).
+
+## Calls
+
+| When | AppKit calls |
 |---|---|
-| initialize (once) | `NSApplication::sharedApplication()`; an empty `ObjCDelegate('NSApplicationDelegate')` as its delegate when it has none (held by the session; SDL video takes an empty slot); `finishLaunching()` |
-| connect | activation policy `REGULAR` (Dock icon, app switcher), `activateIgnoringOtherApps(true)` |
-| disconnect | activation policy `PROHIBITED`: headless, windows untouched |
-| `pump($ns)` | `nextEventMatchingMask(ANY, until, default mode, dequeue)` + `sendEvent`; first wait ends at `now + budget`, rest at `distantPast` (drain); then `updateWindows()`, then `AppkitCanvas::sweepSdlWindows()` |
+| Built (once per process) | `NSApplication::sharedApplication()`; when it has no delegate, an `ObjCDelegate('NSApplicationDelegate')` that answers no selector (SDL's video subsystem makes itself the delegate of an application that has none); `finishLaunching()`. |
+| `connect()` | Activation policy `REGULAR` (a Dock icon) and `activateIgnoringOtherApps(true)`. |
+| `disconnect()` | Activation policy `PROHIBITED`. |
+| `pump($ns)` | `nextEventMatchingMaskUntilDateInModeDequeue(ANY, until, NSDefaultRunLoopMode, true)` in a loop: the first wait runs until now plus the budget, the rest until `distantPast` (no wait). Each event goes to `sendEvent()` unless a withholder filter keeps it, then the after-dispatch callbacks run. Then `updateWindows()`. |
 
-`activateIgnoringOtherApps`, not `activate`: macOS declines the cooperative request for a terminal-launched process, and no window of an inactive app becomes key.[^session]
+One application per process, so there is one session per process. Building the driver starts nothing; the `NSApplication` is touched when the session is built.
+
+## Withholding events
+
+`withhold($owner, $filter)` and `stopWithholding($owner)` fill the session's `withholders`: a filter that answers true for an event keeps it from `sendEvent()`. The [menu bar](/docs/{{version}}/ecosystem/framework-surface-modules/venusian-appkit/guide/windows-and-menus#menu-bar) uses them for bare keys. The session also has an after-dispatch list that runs after each event the pump took; nothing adds to it yet.
 
 ## Wake
 
-`wakeDescriptor($fd)`: `CFFileDescriptor` on the loop's fd, run-loop source in common modes on the main run loop. Callout posts an `APPLICATION_DEFINED` NSEvent at the queue head → ends `nextEventMatchingMask`'s wait. Callbacks re-enabled at the top of every pump (one-shot). Release: remove source, invalidate.
+`wakeDescriptor($fd)` puts a `CFFileDescriptor` on the loop's descriptor and adds it to the main run loop in the common modes. Its callout posts an `APPLICATION_DEFINED` event at the front of the queue, which ends the pump's wait, so an event loop on kqueue or epoll cuts the toolkit's sleep short. The callout is one-shot: each `pump()` enables `kCFFileDescriptorReadCallBack` again.
 
-## About
+## Colour scheme
 
-`showAbout(array)`: `orderFrontStandardAboutPanelWithOptions`, keys `ApplicationName`, `ApplicationVersion` + `Version`, `Copyright` from `windows.about`; empty values omitted. Standard panel, non-modal, AppKit keeps one.
+`applyColorScheme()` sets `NSApplication.appearance`: `NSAppearanceNameDarkAqua` for dark, `NSAppearanceNameAqua` for light, and `nil` for system, which follows the system's setting.
 
-[^session]: AppkitSession
-[^driver]: AppkitBridgeDriver
+## About panel
+
+`showAbout()` shows AppKit's standard About panel with the application's fields: name, version and copyright. A field not given is an empty string, because without one AppKit shows the PHP binary's own. Credits go in as an `NSAttributedString`, the only form the panel takes.
