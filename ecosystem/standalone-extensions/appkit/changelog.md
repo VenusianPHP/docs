@@ -2,6 +2,10 @@
 
 What changed in this package, newest first.
 
+### 2026-12-02
+
+* Core Graphics drawing: `CGContext::setRGBFillColor(float $red, float $green, float $blue, float $alpha)` (CGContextSetRGBFillColor, generic RGB space, each component 0 to 1) and `CGContext::fillRect(NSRect $rect)` (CGContextFillRect, `$rect` painted with the fill color, in the context's user space). `CGBitmapContext::getData(): int` (CGBitmapContextGetData: the address of the context's memory, the caller's or the one Core Graphics allocated; 0 when it has none). The notification constants `NSWindowDidChangeBackingPropertiesNotification` (posted when the window's backing scale factor or color space changes) and `NSWindowDidChangeScreenNotification` (posted when the window moves to another screen). Each 1:1. Shipped in tag v0.11.4 (`577da74`); `PHP_APPKIT_VERSION` stays 0.11.3. [surface](/docs/{{version}}/ecosystem/standalone-extensions/appkit/guide/binding-surface)
+
 ### 2026-11-19
 
 * **Version**: 0.11.2 in `PHP_APPKIT_VERSION` (`php_appkit.h`). 790 / 7210 (11.0%). Shipped in tag v0.11.2 (`8600a8b`).
