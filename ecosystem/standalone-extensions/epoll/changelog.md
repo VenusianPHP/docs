@@ -2,6 +2,10 @@
 
 What changed in this package, newest first.
 
+### 2026-12-17
+
+* **Version**: 0.12.0 in `PHP_EPOLL_VERSION` (`php_epoll.h`); `branch-alias` `dev-main` is `0.12.x-dev`. No API or behaviour change. CI adds PHP `8.6` (`ubuntu-24.04` × PHP `8.4`, `8.5`, `8.6` × `nts`, `zts`), and the test suite moves from Pest v4 to Pest v5. The README example now runs as written, using `cat` subprocesses. `install-debian-trixie.sh` reads the CLI scan dir from `PHP_CONFIG_FILE_SCAN_DIR` instead of parsing `php --ini` output. Shipped in tag v0.12.0 (`1e250db`).
+
 ### 2026-10-28
 
 * **Version**: 0.11.0 in `PHP_EPOLL_VERSION` (`php_epoll.h`); `branch-alias` `dev-main` is `0.11.x-dev`. Promoted with the Venusian 0.11 ecosystem. No API or behaviour change; Linux-only, not built on macOS.

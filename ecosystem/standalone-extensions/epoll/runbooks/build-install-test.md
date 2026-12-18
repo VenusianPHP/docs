@@ -29,7 +29,7 @@ php -n -d extension="$PWD/modules/epoll.so" --ri epoll
 
 ## Test
 
-Pest v4, hardware-free: `stream_socket_pair`, `socket_create_pair`, `/proc/self/fdinfo` for the CLOEXEC check, `pcntl`/`posix` for the sigmask test. Expected values are the constants, never numbers, except the constants test itself.
+Pest v5, hardware-free: `stream_socket_pair`, `socket_create_pair`, `/proc/self/fdinfo` for the CLOEXEC check, `pcntl`/`posix` for the sigmask test. Expected values are the constants, never numbers, except the constants test itself.
 
 ```bash
 composer install
@@ -40,7 +40,7 @@ Mac has no epoll: the suite only runs on Linux (the Pi via `fnk`, or CI).
 
 ## CI
 
-`ubuntu-24.04` × PHP `8.4`, `8.5` × `nts`, `zts` with `shivammathur/setup-php`. Steps: phpize/configure/make, load check with `php -n -d extension=…`, `--ri epoll`, then `composer install` and Pest.[^ci]
+`ubuntu-24.04` × PHP `8.4`, `8.5`, `8.6` × `nts`, `zts` with `shivammathur/setup-php`. Steps: phpize/configure/make, load check with `php -n -d extension=…`, `--ri epoll`, then `composer install` and Pest.[^ci]
 
 ## Installer
 
