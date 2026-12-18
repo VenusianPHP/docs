@@ -2,6 +2,10 @@
 
 What changed in this package, newest first.
 
+### 2026-12-17
+
+* **Version**: 0.12.0 in `composer.json` and `PHP_MULTICURL_VERSION` (`php_multicurl.h`); `ide/0.12.0/` replaces `ide/0.11.1/` (identical stub). No API or behaviour change. CI adds PHP `8.6` (`ubuntu-24.04` and `macos-15` × PHP `8.4`, `8.5`, `8.6` × `nts`, `zts`), and the test suite moves from Pest v4 to Pest v5 (`require-dev` `pestphp/pest` `^5.0`). Shipped in tag v0.12.0 (`c87c6db`).
+
 ### 2026-11-23
 
 * **Rename and plain C (0.11.1)**: package `php-io-extensions/pcurl` → `php-io-extensions/multicurl`, PHP extension `pcurl` → `multicurl` (`ext-multicurl`, `multicurl.so`, `--enable-multicurl`, `40-multicurl.ini`), public class `Pcurl\Multi` → `Multicurl\Multi`. The Zephir layer is gone: `multicurl.c` and `multicurl.stub.php` (gen_stub writes `multicurl_arginfo.h`) sit at the repo root with `config.m4` and `php_multicurl.h`, as in ext-kqueue. Removed: `multicurl/multi.zep`, `optimizers/`, `config.json`, `pre-install.sh`, `clang/`, `src/`, and the generated `ext/` tree. Same API and behaviour: ten static methods, `mixed $multi` with `Exception("expected a CurlMultiHandle")`, the same return shapes and callback handling. PHP floor 8.4 (was 8.1). `composer.json` drops `build-path`; PIE builds the root. `install-macos.sh` rewritten to build per PHP in a temp copy; `install-debian-trixie.sh` added. Version **0.11.1** in `composer.json` and `PHP_MULTICURL_VERSION`. Suite: 73 passed, 383 assertions on Homebrew PHP 8.4.27 NTS and ZTS (libcurl 8.23.0); 72 passed, 1 skipped on Debian aarch64 PHP 8.4.27 NTS and 8.4.28 ZTS (libcurl 8.14.1). [Multicurl\Multi](/docs/{{version}}/ecosystem/standalone-extensions/multicurl/api/multi), [module](/docs/{{version}}/ecosystem/standalone-extensions/multicurl/architecture/module), [build](/docs/{{version}}/ecosystem/standalone-extensions/multicurl/runbooks/build-install-test)
