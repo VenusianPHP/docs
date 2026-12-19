@@ -44,7 +44,7 @@ Returns C result. `$arg`:
 
 ## ioctl($fd, $request, $arg, &$value): int
 
-`$request` passes as `unsigned long` unchanged, so Linux `_IOR`/`_IOW` numbers above `INT_MAX` work. `$arg` picks third argument:
+`$request` passes as `unsigned long` unchanged, so Linux `_IOR`/`_IOW` numbers above `INT_MAX` work. On 32-bit PHP such a number does not fit an int, and a hex literal of it is a float, which `int $request` refuses: there the caller passes the same 32 bits as a negative int (`0x80045430` is `-0x7FFBABD0`), which is also what shifting and or-ing the fields of `_IOR` gives. `$arg` picks third argument:
 
 | `$arg` | C receives | `$value` after success |
 |---|---|---|

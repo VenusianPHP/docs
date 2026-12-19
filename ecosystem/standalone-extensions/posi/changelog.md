@@ -2,6 +2,13 @@
 
 What changed in this package, newest first.
 
+### 2026-12-18
+
+* **Version**: 0.12.0 in `composer.json` and `PHP_POSI_VERSION` (`php_posi.h`); `branch-alias` `dev-main` is `0.12.x-dev`. Shipped in tag v0.12.0 (`b2a56db`).
+* **Shared memory and mmap**: `shm_open(string $name, int $oflag, int $mode = 0600): int`, `shm_unlink(string $name): int`, `posix_ftruncate(int $fd, int $length): int`, `mmap(int $addr, int $length, int $prot, int $flags, int $fd, int $offset = 0): int|false` and `munmap(int $addr, int $length): int`, POSIX `<sys/mman.h>`/`<unistd.h>` 1:1. `posix_ftruncate` is prefixed to avoid PHP's built-in stream `ftruncate()`. A mapping joins the native buffer registry, so `posi_mem_read`, `posi_mem_write` and `memcpy` work on it; a new table, `mapped`, marks it so `posi_mem_free` refuses it and request shutdown unmaps it with `munmap`. Constants `PROT_NONE`, `PROT_READ`, `PROT_WRITE`, `PROT_EXEC`, `MAP_SHARED`, `MAP_PRIVATE`, `MAP_ANON` (POSIX.1-2024) and `MAP_FIXED`. `config.m4` checks `sys/mman.h` and links librt where `shm_open` lives there. [native buffers](/docs/{{version}}/ecosystem/standalone-extensions/posi/api/native-buffers), [constants](/docs/{{version}}/ecosystem/standalone-extensions/posi/api/constants)
+* **32-bit PHP**: `posix_chown`, `posix_fchown` and `posi_set_baud_rate` refused every value on `armhf`, because their upper bound was `(zend_long) UINT32_MAX`, which is -1 where `zend_long` is 32 bits. The bound is `ZEND_LONG_MAX` there now ([module](/docs/{{version}}/ecosystem/standalone-extensions/posi/guide/module)). The suite passes on 32-bit ARM and on glibc 2.42 and later: an address or handle is asserted non-zero, not positive; `TIOCGPTN` is passed as an int on either width; the `PHP_INT_MAX` range checks assert the `ValueError` on 64-bit and the call's own answer on 32-bit; `B9600` is 9600 or 015, since glibc 2.42 names a speed by its rate. The two-process shared memory test forks its child with `pcntl_fork()`; it used to start a new `php -r`, which has posi only where posi is installed, so it failed in CI, where the module is loaded with `-d extension=`.
+* **CI**: builds and tests PHP `8.6` beside `8.4` and `8.5` (`ubuntu-24.04` and `macos-15` × `nts`, `zts`); the test suite moves from Pest v4 to Pest v5 (`require-dev` `pestphp/pest` `^5.0`), since Pest v4 does not install on PHP 8.6. A new `.github/workflows/apt.yml` asks `php-io-extensions/apt` to build and publish each pushed `v*` tag.
+
 ### 2026-12-02
 
 * **Version**: 0.11.1 in `composer.json` and `PHP_POSI_VERSION` (`php_posi.h`). Shipped in tag v0.11.1 (`991ce83`).

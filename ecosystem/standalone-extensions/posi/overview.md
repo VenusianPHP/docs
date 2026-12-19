@@ -119,7 +119,7 @@ while (true)
 | OS | Linux or macOS. Every call is POSIX; the two Linux-only pieces (`ppoll(2)` and the `termios2` custom baud path) have a POSIX fallback on macOS. Windows is excluded. |
 | PHP | 8.4 or newer, NTS or ZTS. |
 | Extensions | ext/posix, which ships with PHP. posi requires it and loads after it, because `posix_getuid()` and `posix_setuid()` come from there under the same names. Built in on Homebrew PHP; a shared `posix.so` on Debian packaging, enabled by default. |
-| Libraries | None beyond libc. |
+| Libraries | None beyond libc, apart from libdl where `dlopen` lives there and librt where `shm_open` does. |
 | Optional | ext/pcntl, ext/sockets, ext-kqueue. Not needed; when present, posi loads after them so constants they share are registered once. |
 
 To build it you need a C compiler and the development files of the PHP you intend to load it into:
@@ -176,11 +176,13 @@ $ php --ri posi
 posi
 
 posi support => enabled
-Version => 0.11.1
+Version => 0.12.x
 ```
 ### API
 
-Every function is a global, named as C names it. A failed call returns what C returns, `-1` or `false`, and keeps `errno` for `posi_errno()`. A bad PHP argument, an int wider than the C type or a length past the end of the data, throws `ValueError` or `TypeError` before the syscall; nothing is truncated. Constants (`O_*`, `F_*`, `POLL*`, `S_IF*`, `TCSA*`, `B*`, the termios flag bits, `W*`, `E*`, `_SC_PAGESIZE`, `_SC_PAGE_SIZE`, `RTLD_*`) carry the platform's own values from its headers.
+Every function is a global, named as C names it. A failed call returns what C returns, `-1` or `false`, and keeps `errno` for `posi_errno()`. A bad PHP argument, an int wider than the C type or a length past the end of the data, throws `ValueError` or `TypeError` before the syscall; nothing is truncated. Constants (`O_*`, `F_*`, `POLL*`, `S_IF*`, `TCSA*`, `B*`, the termios flag bits, `W*`, `E*`, `_SC_PAGESIZE`, `_SC_PAGE_SIZE`, `RTLD_*`, `PROT_*`, `MAP_*`) carry the platform's own values from its headers.
+
+On a 32-bit PHP, such as `armhf`, an int is 32 bits wide. An address, a `dlopen()` handle, an `ioctl()` request or a flag with its top bit set is then a negative int holding the same 32 bits, and goes back in as that int. A hex literal such as `0x80045430` is a float there, so write the request as the negative int or build it with shifts.
 
 #### Descriptors
 
@@ -426,7 +428,7 @@ if (fcntl($fd, F_SETLK, $lock, $result) < 0 && posi_errno() === EAGAIN) {
 
 ##### `ioctl(int $fd, int $request, mixed $arg, mixed &$value): int`
 
-Performs a device-specific operation and returns the C result (same semantics as C `ioctl(2)`). `$request` is passed as `unsigned long` unchanged, so Linux `_IOR`/`_IOW` numbers above `INT_MAX` work. The shape of `$arg` decides how the third C argument is passed:
+Performs a device-specific operation and returns the C result (same semantics as C `ioctl(2)`). `$request` is passed as `unsigned long` unchanged, so Linux `_IOR`/`_IOW` numbers above `INT_MAX` work. On 32-bit PHP such a number does not fit an int, and a hex literal of it is a float, which `int $request` refuses: there the caller passes the same 32 bits as a negative int (`0x80045430` is `-0x7FFBABD0`), which is also what shifting and or-ing the fields of `_IOR` gives. The shape of `$arg` decides how the third C argument is passed:
 
 | `$arg` | C receives | `$value` after success |
 |---|---|---|
@@ -758,7 +760,7 @@ Allocates `$size` zeroed bytes and returns their address. `$size` below `1` thro
 
 ##### `posi_mem_free(int $ptr): void`
 
-Releases a buffer. `0` is a no-op, like `free(NULL)`; an address not handed out by `posi_mem_alloc()` or `posix_memalign()`, or freed already, throws `ValueError`. Memory `posix_memalign` made is given back with `free`; the rest with `efree`.
+Releases a buffer. `0` is a no-op, like `free(NULL)`; an address not handed out by `posi_mem_alloc()` or `posix_memalign()`, or freed already, throws `ValueError`, as does a region `mmap()` made, which is released with `munmap()`. Memory `posix_memalign` made is given back with `free`; the rest with `efree`.
 
 ---
 
@@ -813,6 +815,46 @@ posi_mem_free($register);
 
 ---
 
+##### `shm_open(string $name, int $oflag, int $mode = 0600): int`
+
+`<sys/mman.h>`. Opens or creates the POSIX shared memory object `$name` (by convention `/` followed by a name) and returns a file descriptor, or `-1` (same semantics as C `shm_open(3)`). `$oflag` takes `O_RDONLY` or `O_RDWR`, with `O_CREAT` and `O_EXCL`; `$mode` applies when `O_CREAT` is set, under the process umask. A new object has size 0: give it a size with `posix_ftruncate()` before mapping it.
+
+---
+
+##### `shm_unlink(string $name): int`
+
+`<sys/mman.h>`. Removes the name of a shared memory object. Returns `0`, or `-1` (same semantics as C `shm_unlink(3)`). Mappings of it stay valid until they are unmapped.
+
+---
+
+##### `posix_ftruncate(int $fd, int $length): int`
+
+`<unistd.h>`. Sets the size of the file or shared memory object behind `$fd` to `$length` bytes. Returns `0`, or `-1` (same semantics as C `ftruncate(2)`). The `posix_` prefix keeps it apart from PHP's built-in stream `ftruncate()`. A negative `$length` throws `ValueError`.
+
+---
+
+##### `mmap(int $addr, int $length, int $prot, int $flags, int $fd, int $offset = 0): int|false`
+
+`<sys/mman.h>`. Maps `$length` bytes, from `$offset` in the descriptor `$fd`, into the process and returns the address, or `false` (same semantics as C `mmap(2)`, whose `MAP_FAILED` becomes `false`). `$addr` is a hint, `0` to let the kernel choose. `$prot` is `PROT_NONE`, `PROT_READ`, `PROT_WRITE`, `PROT_EXEC`; `$flags` is `MAP_SHARED` or `MAP_PRIVATE`, with `MAP_ANON` for anonymous memory that has no descriptor (`$fd` = `-1`) or `MAP_FIXED`. The mapping joins the native buffer registry, so `posi_mem_read()`, `posi_mem_write()` and `memcpy()` work on it; release it with `munmap()`. A mapping still live when the request ends is unmapped then. `$length` below `1` or a negative `$offset` throws `ValueError`.
+
+```php
+$addr = mmap(0, 8192, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+if ($addr === false) {
+    throw new RuntimeException('mmap: errno ' . posi_errno());
+}
+posi_mem_write($addr, 'pixels', 4096);
+echo posi_mem_read($addr, 6, 4096);   // pixels
+munmap($addr, 8192);
+```
+
+---
+
+##### `munmap(int $addr, int $length): int`
+
+`<sys/mman.h>`. Unmaps `$length` bytes from the address `mmap()` returned and drops it from the registry. Returns `0`, or `-1` (same semantics as C `munmap(2)`). `$length` below `1` throws `ValueError`.
+
+---
+
 #### Errors
 
 ##### `posi_errno(): int`
@@ -860,7 +902,7 @@ Point your agent at the repo and it has the same context the maintainer has. Poi
 * [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md): the spec the [`.okf/`](https://github.com/php-io-extensions/posi/tree/HEAD/.okf) bundle follows.
 ### Running the test suite
 
-The suite is Pest v4 and needs no hardware: pipes, FIFOs, scratch files, ptys and child processes stand in for devices. It runs on Linux and macOS. Build the module in the clone, then point `php` at it:
+The suite is Pest v5 and needs no hardware: pipes, FIFOs, scratch files, ptys and child processes stand in for devices. It runs on Linux and macOS. Build the module in the clone, then point `php` at it:
 
 ```bash
 git clone https://github.com/php-io-extensions/posi.git

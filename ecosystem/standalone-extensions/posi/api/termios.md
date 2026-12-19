@@ -20,7 +20,7 @@ Array → struct applies a speed only where it differs from what the flags alrea
 
 ## posi_set_baud_rate($fd, $baud): int
 
-Both directions, `TCSANOW`. `$baud` 1–UINT32_MAX else `ValueError`.
+Both directions, `TCSANOW`. `$baud` 1–UINT32_MAX (1–`ZEND_LONG_MAX` where `zend_long` is 32 bits) else `ValueError`.
 - Rate with a `B*` constant (50 … 4000000, each `#ifdef`): `tcgetattr`, `cfsetispeed`, `cfsetospeed`, `tcsetattr`.
 - Other rate on Linux: `TCGETS2`, clear `CBAUD`, set `BOTHER`, both speeds = number, `TCSETS2`.
 - Other rate elsewhere: -1, `posi_errno()` = `EINVAL`.
@@ -31,6 +31,6 @@ Both directions, `TCSANOW`. `$baud` 1–UINT32_MAX else `ValueError`.
 
 ## Tests
 
-`tests/TermiosTest.php` runs against a pty from `ptyPair()` in `tests/Pest.php`: `/dev/ptmx` master, then the slave, unlocked and named through `ioctl()` — macOS `TIOCPTYGRANT`, `TIOCPTYUNLK`, `TIOCPTYGNAME`; Linux `TIOCSPTLCK`, `TIOCGPTN`. Termios calls go to the slave: macOS `tcgetattr` on the master fails `ENOTTY`.
+`tests/TermiosTest.php` runs against a pty from `ptyPair()` in `tests/Pest.php`: `/dev/ptmx` master, then the slave, unlocked and named through `ioctl()` — macOS `TIOCPTYGRANT`, `TIOCPTYUNLK`, `TIOCPTYGNAME`; Linux `TIOCSPTLCK`, `TIOCGPTN` (`0x80045430`, passed as `-0x7FFBABD0` on 32-bit PHP, where the hex literal is a float). Termios calls go to the slave: macOS `tcgetattr` on the master fails `ENOTTY`.
 
 [^termios-c]: posi_termios.c
