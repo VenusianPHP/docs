@@ -146,7 +146,7 @@ $ php --ri kqueue
 kqueue
 
 kqueue support => enabled
-Version => 0.11.x
+Version => 0.12.x
 ```
 
 ### API
@@ -208,7 +208,7 @@ Point your agent at the repo and it has the same context the maintainer has. Poi
 
 ### Running the test suite
 
-The suite is Pest v4 and needs no hardware: socket pairs, timers, user events, a child signal. It runs on macOS only, since the module does. Build the module in the clone, then point `php` at it:
+The suite is Pest v5 and needs no hardware: socket pairs, timers, user events, a child signal. It runs on macOS only, since the module does. Build the module in the clone, then point `php` at it:
 
 ```bash
 git clone https://github.com/php-io-extensions/kqueue.git
