@@ -104,6 +104,19 @@ ftdi_usb_close($ftdi);
 ftdi_free($ftdi);
 ```
 
+#### Native memory
+
+The four data calls also take the address of native memory, given as an `int`, so a buffer another library owns, such as a framebuffer or a capture, never becomes a PHP string:
+
+```php
+ftdi_write_data($ftdi, $address, $size);          // sends $size bytes from $address
+ftdi_read_data($ftdi, $size, $address);           // they land at $address; answers the count
+$tx = ftdi_write_data_submit($ftdi, $address, $size);
+$rx = ftdi_read_data_submit($ftdi, $size, $address);
+```
+
+An address is trusted, as it is in C. A submitted transfer uses that memory until it is collected or cancelled, so keep it valid until then; the transfer never frees it. String calls behave as before.
+
 ### Requirements
 
 | | |
@@ -170,7 +183,7 @@ $ php --ri ftdi
 ftdi
 
 ftdi support => enabled
-Version => 0.11.x
+Version => 0.12.x
 libftdi1 => 1.5
 ```
 
@@ -184,7 +197,7 @@ The names are libftdi's. Four are spelt as `microscrap/ftdi` exported them: `ftd
 |---|---|---|
 | `Ftdi\FTDIContext` | `struct ftdi_context *` | Created by `ftdi_new()`; released by `ftdi_free()` or garbage collection. Its read-only properties read the struct live: `chipType`, `usbReadTimeout`, `usbWriteTimeout`, `interfaceIndex`, `baudrate`, `bitbangEnabled`, `bitbangMode`, `channel`, `inEndpoint`, `outEndpoint`, `readBufferChunkSize`, `writeBufferChunkSize`, `maxPacketSize`, `moduleDetachMode`, `errorStr`. `toArray()` returns them all. |
 | `Ftdi\FTDIDevice` | `struct libusb_device *`, referenced | Listed by `ftdi_usb_find_all()`; usable with the context that found it until that context is deinitialised. |
-| `Ftdi\FTDITransferControl` | `struct ftdi_transfer_control *` and its buffer | Returned by `ftdi_write_data_submit()` and `ftdi_read_data_submit()`; owns the buffer until the transfer is collected or cancelled. Live read-only `completed`, `size`, `offset`, and `toArray()`. |
+| `Ftdi\FTDITransferControl` | `struct ftdi_transfer_control *` and its buffer | Returned by `ftdi_write_data_submit()` and `ftdi_read_data_submit()`; holds the buffer until the transfer is collected or cancelled: its own, or the caller's when the transfer was given an address. Live read-only `completed`, `size`, `offset`, and `toArray()`. |
 | `Ftdi\FTDIVersionInfo` | `struct ftdi_version_info` | Readonly snapshot: `major`, `minor`, `micro`, `versionStr`, `snapshotStr`. |
 | `Ftdi\FTDIEeprom` | the context's EEPROM image | Readonly snapshot from `ftdi_get_eeprom()`: every `enum ftdi_eeprom_value` as a camelCase int, `vendorId` through `userDataAddr`, 0 where the chip has no such value, plus `manufacturer`, `product` and `serial`. Meaningful after `ftdi_read_eeprom()` and `ftdi_eeprom_decode()`. |
 
@@ -204,8 +217,8 @@ A context keeps track of the transfers and devices made from it, so nothing ever
 | Devices | `ftdi_usb_find_all(ctx, vendor, product): array{count, devices: list<FTDIDevice>}`, `ftdi_usb_get_strings` / `ftdi_usb_get_strings2(ctx, device): array{result, manufacturer, description, serial}`, `ftdi_usb_open_dev`, `ftdi_usb_open`, `ftdi_usb_open_desc`, `ftdi_usb_open_desc_index`, `ftdi_usb_open_bus_addr`, `ftdi_usb_open_string`, `ftdi_usb_close`, `ftdi_usb_reset` |
 | Flushes | `ftdi_tci_flush`, `ftdi_tco_flush`, `ftdi_tcio_flush`, and the `ftdi_usb_purge_*` calls that ftdi.h deprecates |
 | Line | `ftdi_convert_baudrate_ut_export(baud, ctx): array{result, value, index}`, `ftdi_set_baudrate`, `ftdi_set_line_property`, `ftdi_set_line_property2`, `ftdi_set_bitmode`, `ftdi_disable_bitbang`, `ftdi_read_pins`, `ftdi_set_latency_timer`, `ftdi_get_latency_timer`, `ftdi_set_timeouts`, `ftdi_poll_modem_status`, `ftdi_setflowctrl`, `ftdi_setflowctrl_xonxoff`, `ftdi_setdtr`, `ftdi_setrts`, `ftdi_setdtr_rts`, `ftdi_set_event_char`, `ftdi_set_error_char` |
-| Synchronous data | `ftdi_write_data(ctx, data, size): int`, `ftdi_read_data(ctx, size): string\|false`, `ftdi_write_data_set_chunksize`, `ftdi_write_data_get_chunksize`, `ftdi_read_data_set_chunksize`, `ftdi_read_data_get_chunksize` |
-| Asynchronous data | `ftdi_write_data_submit(ctx, data, size)` and `ftdi_read_data_submit(ctx, size): ?FTDITransferControl`, `ftdi_transfer_data_done(tc): int`, `ftdi_transfer_read_done(tc): string\|false`, `ftdi_transfer_data_cancel`, `ftdi_transfer_completed` |
+| Synchronous data | `ftdi_write_data(ctx, data, size): int`, `ftdi_read_data(ctx, size, buf = 0): string\|int\|false`, `ftdi_write_data_set_chunksize`, `ftdi_write_data_get_chunksize`, `ftdi_read_data_set_chunksize`, `ftdi_read_data_get_chunksize` |
+| Asynchronous data | `ftdi_write_data_submit(ctx, data, size)` and `ftdi_read_data_submit(ctx, size, buf = 0): ?FTDITransferControl`, `ftdi_transfer_data_done(tc): int`, `ftdi_transfer_read_done(tc): string\|false`, `ftdi_transfer_data_cancel`, `ftdi_transfer_completed` |
 | libusb event pump | `ftdi_get_pollfds(ctx): list<array{fd, events}>`, `ftdi_pollfds_handle_timeouts`, `ftdi_get_next_timeout(ctx): array{result, usec}`, `ftdi_handle_events_timeout(ctx, timeout_us)` |
 | EEPROM | `ftdi_get_eeprom(ctx): FTDIEeprom`, `ftdi_eeprom_initdefaults`, `ftdi_eeprom_set_strings`, `ftdi_eeprom_get_strings`, `ftdi_eeprom_build`, `ftdi_eeprom_decode`, `ftdi_get_eeprom_value`, `ftdi_set_eeprom_value`, `ftdi_get_eeprom_buf(ctx, size): string\|false`, `ftdi_set_eeprom_buf`, `ftdi_set_eeprom_user_data`, `ftdi_set_ft232h_cbus(ctx): string`, `ftdi_read_eeprom_location`, `ftdi_read_eeprom`, `ftdi_read_chip_id(ctx, &chip_id)`, `ftdi_write_eeprom_location`, `ftdi_write_eeprom`, `ftdi_erase_eeprom` |
 
@@ -213,16 +226,17 @@ A context keeps track of the transfers and devices made from it, so nothing ever
 
 - **Return codes** are libftdi's. `ftdi_get_error_string()` explains a negative one.
 - **Out parameters**: a call that reads one value through a C out parameter returns that value, or the negative code on failure. These are `ftdi_read_pins`, `ftdi_get_latency_timer`, `ftdi_poll_modem_status`, the chunk size getters, `ftdi_get_eeprom_value` and `ftdi_read_eeprom_location`.
-- **Arguments** are checked against the C type: bytes 0–255, vendor and product IDs 0–0xFFFF, sizes within the data given, enum arguments within the enum. Anything outside throws `ValueError` instead of being truncated.
+- **Arguments** are checked against the C type: bytes 0–255, vendor and product IDs 0–0xFFFF, sizes within the data given, enum arguments within the enum. Anything outside throws `ValueError` instead of being truncated. An address is the exception: it is trusted, except that `0` is refused as the `$data` of a write.
 - **Failure without a value** is null where an object is returned (`ftdi_new()` and the two submit functions) and false where bytes are returned (`ftdi_read_data`, `ftdi_transfer_read_done`, `ftdi_get_eeprom_buf`).
 - **Misuse** throws `Error`: calling into a context that `ftdi_free()` released (a second `ftdi_free()` does nothing), calling into a deinitialised context before `ftdi_init()`, or passing a device from another context or from before a deinit.
 - **Transfers**:
   - With no device open, the submit functions return null and set the error string to "USB device unavailable", as libftdi's synchronous calls do. libftdi 1.5's submit functions return NULL there without setting any error string.
   - `ftdi_transfer_data_done()` and `ftdi_transfer_read_done()` wait for the transfer, free it, and return the bytes moved. Called again on a transfer that was already collected or cancelled, they return -1 and false.
   - Cancelling a transfer that was already collected or cancelled does nothing.
+- **Native memory**: `ftdi_write_data()` and `ftdi_write_data_submit()` take an `int` `$data` as the address of native memory and send `$size` bytes from there; a write from an address may give a `$size` of 0 to `INT_MAX`. `ftdi_read_data()` and `ftdi_read_data_submit()` take an optional `int $buf = 0`; with a non-zero address the bytes land there, and `ftdi_read_data()` then answers libftdi's count or negative code instead of a string. Memory given by address is never freed by the extension. On 32-bit PHP, such as `armhf`, an address at or above 2 GiB is a negative `int` holding the same 32 bits, and is passed back as that `int`.
 - **Re-initialising**: `ftdi_init()` over an initialised context deinitialises it first. Plain libftdi would leak the old libusb context.
 - **EEPROM strings**: libftdi 1.5's `ftdi_eeprom_get_strings()` copies each string without a NULL check, and a fresh context, `ftdi_eeprom_initdefaults()` or `ftdi_eeprom_decode()` can leave any of the three NULL. The context records which strings libftdi holds and asks only for those; the others come back as "".
-- **Not bound**: `ftdi_list_free` and `ftdi_list_free2`, because `ftdi_usb_find_all()` frees the list itself and each `FTDIDevice` holds its own libusb reference; and `ftdi_set_usbdev`, because PHP has no way to obtain a libusb device handle.
+- **Not bound**: `ftdi_list_free` and `ftdi_list_free2`, because `ftdi_usb_find_all()` frees the list itself and each `FTDIDevice` holds its own libusb reference; `ftdi_set_usbdev`, because PHP has no way to obtain a libusb device handle; and `ftdi_readstream`, because it runs its own libusb loop and hands each packet to a C callback.
 
 #### Constants
 
@@ -275,7 +289,7 @@ Point your agent at the repo and it has the same context the maintainer has. Poi
 
 ### Running the test suite
 
-The suite is Pest v4 and needs no device: constants, enums, the version snapshot, construction refusals, live properties, the codes a missing device produces, `ValueError` ranges, the EEPROM snapshot shape, released and deinitialised contexts, and an idle libusb pump. It runs on Linux and macOS. Build the module in a copy of the four sources, then point `php` at it:
+The suite is Pest v5 and needs no device: constants, enums, the version snapshot, construction refusals, live properties, the codes a missing device produces, `ValueError` ranges, the EEPROM snapshot shape, released and deinitialised contexts, and an idle libusb pump. It runs on Linux and macOS. Build the module in a copy of the four sources, then point `php` at it:
 
 ```bash
 git clone https://github.com/php-io-extensions/ftdi.git
@@ -299,7 +313,7 @@ Open an issue first for anything beyond a typo. Pull requests change `ftdi.stub.
 
 ### Security
 
-ext-ftdi gives PHP code raw access to USB devices it can open, including writing their EEPROM. See [SECURITY.md](https://github.com/php-io-extensions/ftdi/blob/HEAD/SECURITY.md) for what that means and how to report a vulnerability.
+ext-ftdi gives PHP code raw access to USB devices it can open, including writing their EEPROM, and access to memory by address. See [SECURITY.md](https://github.com/php-io-extensions/ftdi/blob/HEAD/SECURITY.md) for what that means and how to report a vulnerability.
 
 ### License
 

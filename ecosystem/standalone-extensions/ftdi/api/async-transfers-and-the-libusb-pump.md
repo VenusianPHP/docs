@@ -6,14 +6,16 @@ Submit, collect, cancel, completion; pumping libusb by timeout or by joining its
 
 | Function | Does |
 |---|---|
-| `ftdi_write_data_submit(ctx, $data, $size): ?FTDITransferControl` | copies `$size` bytes into an owned buffer, `ftdi_write_data_submit()` |
-| `ftdi_read_data_submit(ctx, $size): ?FTDITransferControl` | owned `$size`-byte buffer, `ftdi_read_data_submit()` |
+| `ftdi_write_data_submit(ctx, $data, $size): ?FTDITransferControl` | copies `$size` bytes of a string into an owned buffer; an int `$data` is an address, sent without a copy |
+| `ftdi_read_data_submit(ctx, $size, $buf = 0): ?FTDITransferControl` | owned `$size`-byte buffer, or the memory at address `$buf` |
 | `ftdi_transfer_completed($tc): int` | `tc->completed`; 1 once collected/cancelled |
 | `ftdi_transfer_data_done($tc): int` | waits, frees `tc`, returns bytes moved or libftdi code; -1 if already collected/cancelled |
 | `ftdi_transfer_read_done($tc): string\|false` | same, returns the bytes read; false on failure or already collected |
 | `ftdi_transfer_data_cancel($tc): void` | cancel with zero timeout, frees `tc` and buffer; repeat = no-op |
 
 Null from a submit: no device open (error string "USB device unavailable", see [libftdi guards](/docs/{{version}}/ecosystem/standalone-extensions/ftdi/guide/libftdi-15-guards)) or libftdi's own submit failure. Buffer lives in the object until collected, cancelled, or object/context teardown cancels it. See [objects](/docs/{{version}}/ecosystem/standalone-extensions/ftdi/api/objects).[^ftdi-c]
+
+Memory given by address is the caller's: never freed here, and valid until the transfer is collected or cancelled, by a call or by teardown. `ftdi_transfer_data_done()` collects such a read without copying; `ftdi_transfer_read_done()` copies the bytes out of it as for an owned buffer.
 
 Read semantics are libftdi's: a read submit first serves bytes already in libftdi's read buffer, so it can be complete on return.
 

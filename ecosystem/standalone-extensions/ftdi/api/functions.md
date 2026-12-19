@@ -27,12 +27,14 @@ Signatures in `ftdi.stub.php`. First argument `FTDIContext` unless noted.[^stub]
 ## Arguments
 
 Checked against C types before the call; outside → `ValueError` naming the argument:
-- vendor/product 0–0xFFFF; bus/address 0–255; `index` 0–UINT_MAX.
+- vendor/product 0–0xFFFF; bus/address 0–255; `index` 0–UINT_MAX (0–`ZEND_LONG_MAX` where `zend_long` is 32 bits).
 - bytes 0–255: bitmask, bitmode, latency, event/error char and its enable flag.
 - enums: interface `INTERFACE_ANY`–`INTERFACE_D`; bits `BITS_7`/`BITS_8` only; stop bits `STOP_BIT_1`–`STOP_BIT_2`; parity `NONE`–`SPACE`; break `BREAK_OFF`/`BREAK_ON`; `enum ftdi_eeprom_value` `VENDOR_ID`–`USER_DATA_ADDR`.
 - booleans 0/1: `ftdi_setdtr`, `ftdi_setrts`, `ftdi_setdtr_rts`, `ftdi_eeprom_decode` verbose.
-- baud rate 1–INT_MAX; timeouts 0–INT_MAX ms; flow control 0–0xFFFF; chunk sizes 1–UINT_MAX.
-- `size` with data: 0–`strlen(data)`, ≤ `INT_MAX`; read sizes 1–INT_MAX.
+- baud rate 1–INT_MAX; timeouts 0–INT_MAX ms; flow control 0–0xFFFF; chunk sizes 1–UINT_MAX (1–`ZEND_LONG_MAX` where `zend_long` is 32 bits).
+- `size` with data: 0–`strlen(data)`, ≤ `INT_MAX`; with an address 0–`INT_MAX`; read sizes 0–INT_MAX, submitted 1–INT_MAX.
+- `ftdi_write_data`, `ftdi_write_data_submit`: an int `$data` is an address, 0 refused. `ftdi_read_data`, `ftdi_read_data_submit`: `$buf` is an address, 0 = none. Otherwise trusted. With one, `ftdi_read_data` answers libftdi's count or negative code.
+- 32-bit PHP (`armhf`): `zend_long` is a C `int`. An address at or above 2 GiB, or a chip ID with bit 31 set, is the same 32 bits as a negative int, out and back in: addresses go through `uintptr_t`, so only 0 is refused. A bound is never written as `(zend_long) UINT_MAX`, which is -1 there; `FTDI_UINT_MAX` is chosen with `SIZEOF_ZEND_LONG`.
 - `ftdi_handle_events_timeout` µs ≥ 0; EEPROM word 0–0xFFFF; EEPROM address 0–INT_MAX.
 
 Optional C strings (`ftdi_usb_open_desc*` description/serial, EEPROM strings): "" → NULL = "any"/"unset", as libftdi reads NULL. `ftdi_usb_open_string` takes its descriptor string verbatim (`d:`, `i:`, `s:` forms).[^ftdi-c]
@@ -41,6 +43,9 @@ Optional C strings (`ftdi_usb_open_desc*` description/serial, EEPROM strings): "
 
 - `ftdi_list_free`, `ftdi_list_free2`: `ftdi_usb_find_all` frees its list; each `FTDIDevice` holds own libusb reference.
 - `ftdi_set_usbdev`: PHP cannot obtain a `libusb_device_handle`.
+- `ftdi_readstream`: runs its own libusb loop and hands each packet to a C callback.
+
+66 of `ftdi.h`'s 70 functions (94.3%). `scripts/support.php` counts them, writes `SUPPORT.md` and the README badge, and stops when the header and its lists disagree.
 
 [^stub]: ftdi.stub.php
 [^ftdi-c]: ftdi.c

@@ -10,7 +10,7 @@ All `final` in namespace `Ftdi`. Context/device/transfer: private constructor, `
 |---|---|
 | `FTDIContext` | `ctx` (NULL after `ftdi_free()`), `initialized` (false between `ftdi_deinit()` and `ftdi_init()`), `strings[3]` (see [EEPROM](/docs/{{version}}/ecosystem/standalone-extensions/ftdi/api/eeprom)), `dependents` HashTable handle → object |
 | `FTDIDevice` | `libusb_device *` with own `libusb_ref_device` reference; `context` (referenced, NULL once gone) |
-| `FTDITransferControl` | `ftdi_transfer_control *` (NULL once collected/cancelled), owned `buf`, `size`, `offset`, `context` |
+| `FTDITransferControl` | `ftdi_transfer_control *` (NULL once collected/cancelled), `buf` (`owned`, or the caller's by address), `size`, `offset`, `context` |
 | `FTDIVersionInfo` | readonly `major`, `minor`, `micro`, `versionStr`, `snapshotStr` |
 | `FTDIEeprom` | readonly snapshot: 58 ints (every `enum ftdi_eeprom_value`, camelCase) + `manufacturer`, `product`, `serial` |
 
@@ -30,7 +30,7 @@ Teardown order, enforced in C:
 | context `free_obj` (GC cycle, shutdown) | cancelled | dropped; dependents told context is gone |
 | transfer `free_obj` while pending | cancelled | — |
 
-Cancel = `ftdi_transfer_data_cancel(tc, {0,0})`: waits for libusb to confirm, frees `tc`. Buffer `efree`d after. `offset` kept for later reads. Device refs drop before `libusb_exit`, so libusb never frees a device a PHP object still points at.[^ftdi-c]
+Cancel = `ftdi_transfer_data_cancel(tc, {0,0})`: waits for libusb to confirm, frees `tc`. An owned buffer `efree`d after; a caller's buffer left alone. `offset` kept for later reads. Device refs drop before `libusb_exit`, so libusb never frees a device a PHP object still points at.[^ftdi-c]
 
 ## Misuse
 

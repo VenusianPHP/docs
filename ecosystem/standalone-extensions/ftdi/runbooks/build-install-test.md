@@ -34,13 +34,13 @@ Both check `pkg-config --exists 'libftdi1 >= 1.5' 'libusb-1.0 >= 1.0.16'`, then 
 
 ## Tests
 
-`tests/SurfaceTest.php`, Pest v4, no device: constants, enums, version snapshot, construction refusals, live properties, missing-device codes, `ValueError` ranges, EEPROM snapshot shape, released/deinitialised contexts, idle pump. Runs NTS + ZTS on the Mac and on the Pi (same `tar | fnk` loop as ext-posi, sources `config.m4 ftdi.c php_ftdi.h ftdi_arginfo.h`).
+`tests/SurfaceTest.php`, Pest v5, no device: constants, enums, version snapshot, construction refusals, live properties, missing-device codes, `ValueError` ranges, EEPROM snapshot shape, released/deinitialised contexts, idle pump. Runs NTS + ZTS on the Mac and on the Pi (same `tar | fnk` loop as ext-posi, sources `config.m4 ftdi.c php_ftdi.h ftdi_arginfo.h`).
 
 Hardware proof stays out of the suite: scratch scripts against the Mac's FT232H (0403:6014), never committed. README examples (device list, MPSSE `GET_BITS_LOW`, async submit + pump) were run that way on libftdi 1.5.
 
 ## PIE
 
-`composer.json` `type: php-ext`, `extension-name: ftdi`, priority 30, NTS + ZTS, Windows excluded, `--enable-ftdi`. PIE runs `config.m4`, so the build host needs libftdi1-dev and pkg-config first. `.gitattributes` export-ignores tests, `phpunit.xml`, `.okf`, `AGENTS.md`, `CLAUDE.md`. Version in `composer.json` `version` and `PHP_FTDI_VERSION` (`php_ftdi.h`); bump both, only past a published tag.
+`composer.json` `type: php-ext`, `extension-name: ftdi`, priority 30, NTS + ZTS, Windows excluded, `--enable-ftdi`. PIE runs `config.m4`, so the build host needs libftdi1-dev and pkg-config first. `.gitattributes` export-ignores tests, `phpunit.xml`, `.github/`, `scripts/`, `.okf`, `AGENTS.md`, `CLAUDE.md`. Version in `composer.json` `version` and `PHP_FTDI_VERSION` (`php_ftdi.h`); bump both, only past a published tag.
 
 [^mac]: install-macos.sh
 [^debian]: install-debian-trixie.sh
