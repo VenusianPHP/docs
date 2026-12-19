@@ -527,7 +527,10 @@ The part of the loop that does the waiting is the waiter. It hands every wake yo
 'pool_waiters' => [
     'default' => env('IO_POOLS_WAITER_BACKEND', 'auto'),
     'drivers' => [
-        'epoll' => [],
+        'epoll' => [
+            // Wait with epoll_pwait, in whole milliseconds, for a kernel before 5.11 that has no epoll_pwait2.
+            'milliseconds' => env('IO_POOLS_EPOLL_MILLISECONDS', false),
+        ],
         'kqueue' => [],
         'select' => [],
     ]
@@ -543,6 +546,8 @@ The default, `auto`, uses `epoll` when the `epoll` extension is loaded, then `kq
 | `select` | Nothing | Readable, writable | `null` |
 
 Under `epoll` and `select`, the loop still waits on signals when the `pcntl` extension is loaded: it relays each signal into a socket the backend can read. Under `kqueue`, signals also need `pcntl`.
+
+The `epoll` backend waits with `epoll_pwait2` in nanoseconds by default. On Linux kernels older than 5.11 that do not provide `epoll_pwait2`, set `io-pools.pool_waiters.drivers.epoll.milliseconds` (or `IO_POOLS_EPOLL_MILLISECONDS=true`) to wait with `epoll_pwait` in whole milliseconds, rounded up so deadlines do not wake early.
 
 <a id="choosing-a-backend"></a>
 ### Choosing a Backend
@@ -677,6 +682,7 @@ Every option the loop reads lives in your `config/io-pools.php` file:
 | `event_loop.pace_ms` | `IO_POOLS_PACE_MS` | `16` | Longest wait while anything polled is registered |
 | `event_loop.mail_handlers.default` | `IO_POOLS_MAIL_HANDLER` | `signal` | Where a turn's mail goes: `signal` or `sketch` |
 | `pool_waiters.default` | `IO_POOLS_WAITER_BACKEND` | `auto` | Waiter backend: `auto`, `epoll`, `kqueue` or `select` |
+| `pool_waiters.drivers.epoll.milliseconds` | `IO_POOLS_EPOLL_MILLISECONDS` | `false` | Wait with `epoll_pwait` in whole milliseconds instead of `epoll_pwait2` (for Linux kernels before 5.11) |
 | `promise_engines.default` | `IO_POOLS_PROMISE_ENGINE` | `guzzle` | Promise library: `guzzle` or `react` |
 | `pool_workers.process.enabled` | — | `true` | Binds the `process-workers` pool |
 | `pool_workers.process.max_workers` | `IO_POOLS_PROCESS_WORKERS` | `4` | Most process workers alive at once |
