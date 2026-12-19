@@ -25,6 +25,8 @@ Names like `NONE`, `ODD`, `MARK` are global as libftdi makes them; `microscrap/f
 
 ## Keeping in step
 
+`php scripts/support.php` compares the stub with the installed `ftdi.h` and stops on a name it does not know.
+
 Constants are written out in the stub, not scanned at build. On a libftdi release: open `$(pkg-config --variable=includedir libftdi1)/ftdi.h`, list every member of every `enum` and every `#define` with a numeric value, diff against `grep -o '@cvalue [A-Z0-9_]*' ftdi.stub.php`. Add each new name as a `@cvalue` block in its group, regenerate arginfo, extend `tests/SurfaceTest.php`. A name present only in newer libftdi raises the `config.m4` floor with it. See [build](/docs/{{version}}/ecosystem/standalone-extensions/ftdi/runbooks/build-install-test).
 
 [^stub]: ftdi.stub.php
