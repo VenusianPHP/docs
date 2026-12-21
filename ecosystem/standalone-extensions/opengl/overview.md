@@ -3,7 +3,7 @@
 ![CI](https://github.com/php-io-extensions/open-gl/actions/workflows/ci.yml)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/php-io-extensions/open-gl/ci.yml?style=flat-square&label=CI)](https://github.com/php-io-extensions/open-gl/actions/workflows/ci.yml)
-[![OpenGL API](https://img.shields.io/badge/OpenGL_API-19.9%25_%28115%2F579%29-blue?style=flat-square)](https://github.com/php-io-extensions/open-gl/blob/v0.11.1/SUPPORT.md)
+[![OpenGL API](https://img.shields.io/badge/OpenGL_API-21.9%25_%28127%2F579%29-blue?style=flat-square)](https://github.com/php-io-extensions/open-gl/blob/v0.12.0/SUPPORT.md)
 
 1:1 PHP bindings of the OpenGL 4.1 core calls and the OpenGL ES 3 calls both
 dialects share, plus the context API that makes an offscreen context possible:
@@ -20,7 +20,8 @@ headers. CGL handles, EGL handles, and `GLsync` are final classes.
 
 - macOS: OpenGL 4.1, deprecated by Apple, present in SDK 15.4. The build
   defines `GL_SILENCE_DEPRECATION` and links `OpenGL.framework`.
-- Linux: `libegl-dev` and `libgles-dev` (EGL 1.5 and GLESv2). The Pi measured
+- Linux builds use `libegl-dev`, `libgles-dev` and `libwayland-dev`. APT installs
+  the EGL, GLES and Wayland EGL libraries plus Mesa for headless rendering. The Pi measured
   here is Mesa 26.2, EGL 1.5, OpenGL ES 3.1 on V3D 7.1, `GL_MAX_SAMPLES` 4.
 
 ## Install
@@ -66,7 +67,7 @@ The extension declines a call only where making it crashes the process. Each sit
 
 EGL window surfaces (Linux): `eglCreateWindowSurface(display, config, int $native_window, ?array $attribs)` takes an X11 window id or a `wl_egl_window` address from `wl_egl_window_create(int $wl_surface, w, h)` (`wl_egl_window_resize`, `wl_egl_window_destroy`). `eglGetConfigAttrib`, `eglSurfaceAttrib`. Constants for `EGL_GL_COLORSPACE_KHR` (sRGB, linear, scRGB linear, BT.2020 PQ, Display P3), float configs (`EGL_COLOR_COMPONENT_TYPE_*`), SMPTE 2086 / CTA 861.3 metadata, `EGL_PLATFORM_WAYLAND_KHR` / `_X11_KHR`. Pi 5 Mesa (labwc) lists `EGL_KHR_gl_colorspace` + `EGL_EXT_pixel_format_float` only; configs come deepest first, and only 8-bit ones take a colour space.
 
-`glMapBufferRange` answers the mapped address (`int`, 0 when GL fails). `glReadPixels` writes into an address: memory from another extension (an ext-fb buffer's `pointer()`), or a mapped pixel-pack buffer.
+`glMapBufferRange` answers the mapped address (`int`, 0 when GL fails). `glReadPixels` writes into an address: memory from another extension, such as a display's, or a mapped pixel-pack buffer.
 
 `glGetIntegerv` writes every int GL writes for the pname: 4 for `GL_VIEWPORT`, `GL_SCISSOR_BOX`, `GL_COLOR_WRITEMASK`, `GL_COLOR_CLEAR_VALUE`, `GL_BLEND_COLOR`; 2 for the ranges and `GL_MAX_VIEWPORT_DIMS`; the matching `GL_NUM_*` count for `GL_COMPRESSED_TEXTURE_FORMATS`, `GL_PROGRAM_BINARY_FORMATS` and `GL_SHADER_BINARY_FORMATS`.
 
@@ -74,7 +75,7 @@ On OpenGL ES, `glTexSubImage2D` of `GL_RGB` into a texture created with sized in
 
 ## Coverage
 
-[SUPPORT.md](https://github.com/php-io-extensions/open-gl/blob/v0.11.1/SUPPORT.md) lists every command of the floors this extension builds on: OpenGL 4.1
+[SUPPORT.md](https://github.com/php-io-extensions/open-gl/blob/v0.12.0/SUPPORT.md) lists every command of the floors this extension builds on: OpenGL 4.1
 core profile, OpenGL ES 3.0 and EGL 1.5 from the Khronos registries, and every CGL function of the
 macOS SDK's OpenGL.framework headers, each marked bound or not; extensions are not counted. The API
 badge is computed from it. Regenerate both on macOS after a binding change, and check them:
@@ -104,14 +105,23 @@ if (PHP_OS_FAMILY === 'Darwin') {
 
 glClearColor(0.0, 0.0, 0.0, 1.0);
 glClear(GL_COLOR_BUFFER_BIT);
-$target = new FbBuffer(new FbFormat(FB_LAYOUT_RGBA8888, channelOrder: FB_CHANNELS_RGBA), 8, 8); // ext-fb
-glReadPixels(0, 0, 8, 8, GL_RGBA, GL_UNSIGNED_BYTE, $target->pointer());
-$pixels = $target->bytes();
+
+// A buffer kept mapped is memory with an address, which glReadPixels writes as any other.
+glGenBuffers(1, $buffers);
+glBindBuffer(GL_PIXEL_PACK_BUFFER, $buffers[0]);
+glBufferData(GL_PIXEL_PACK_BUFFER, 8 * 8 * 4, null, GL_STREAM_READ);
+$address = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, 8 * 8 * 4, GL_MAP_READ_BIT | GL_MAP_WRITE_BIT);
+glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+glReadPixels(0, 0, 8, 8, GL_RGBA, GL_UNSIGNED_BYTE, $address);
 ```
 
 Offscreen contexts need no display on either machine. The Mac context is CGL 4.1 core. The Linux context is surfaceless EGL, OpenGL ES 3.1.
 
 ## Test
+
+Pest 5 uses [ext-posi](https://github.com/php-io-extensions/posi) for pixel readback.
+Install it for each PHP you test. Linux tests use surfaceless EGL. The window tests
+also need ext-glfw and a Wayland session.
 
 ```bash
 composer install
