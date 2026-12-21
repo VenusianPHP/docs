@@ -4,7 +4,7 @@ One PHP object per QObject, guarded by QPointer; PHP deletes what it created unl
 
 ## Overview
 
-`phpqt_object { QPointer<QObject> *guard; QObject *raw; bool owned; int argc; char **argv; char **strings; int string_count; zend_object std; }`. Qt members sit behind pointers so the struct stays standard-layout for `XtOffsetOf`.[^header]
+`phpqt_object { QPointer<QObject> *guard; QObject *raw; bool owned; int argc; char **argv; char **strings; int string_count; zend_object std; }`. Qt members sit behind pointers so the struct stays standard-layout for standard `offsetof`, including on PHP 8.6.[^header]
 
 * Guard: `QPointer` nulls itself when Qt deletes the object; every method goes through `PHPQT_THIS`, which throws `QtException("<Class> has been deleted by Qt")` instead of touching freed memory.
 * Identity: module global `boxes` maps address → wrapper. Boxing returns the existing wrapper only while its guard still points at that address, so an address Qt reuses gets a fresh wrapper.
@@ -20,7 +20,7 @@ Qt's value classes (`QPoint`, `QPointF`, `QSize`, `QRect`, `QDate`, `QKeySequenc
 
 A `QImage` made from an address borrows that buffer, as Qt does: the image holds no copy, and the buffer (a `QByteArray`'s `pointer()`, a framebuffer's) must outlive every image sharing it. Its cleanup function is a `PhpSlot` holding the callable and the bound `cleanupInfo`; Qt's `cleanupInfo` is a `QPointer` to that slot, so after request end, when the slot is gone, nothing runs.
 
-A value may also be borrowed from an owner (`phpqt_value_borrow`): a `QLayoutItem` read from a layout reads as deleted once the layout no longer lists it (`QLayout::indexOf`).
+A value may also be borrowed from an owner (`phpqt_value_borrow`): a `QLayoutItem` read from a layout reads as deleted once the layout no longer lists it (`QLayout::indexOf`). The application interfaces `QGuiApplication::nativeInterface()` returns (`QNativeInterface\QX11Application`, `QNativeInterface\QWaylandApplication`) are borrowed the same way, checked against the application's current answer, and read as deleted once the application no longer answers with them.
 
 `QTableWidgetItem` and `QTreeWidgetItem` are the values with a second owner. Once `QTableWidget::setItem()` stored the item (`item->tableWidget()` is that table), the table owns it (`owned = false`); an item another table holds stays that table's, as Qt warns. The item is a `PhpTableWidgetItem` subclass whose destructor clears its wrapper's `ptr`, so a call after `clearContents()` or a row removal throws `QtException("QTableWidgetItem has been deleted by Qt")` instead of reading freed memory. `item(r, c)` and `horizontalHeaderItem(c)` return the wrapper the item already has, or a new table-owned one. Items Qt makes itself (header labels, a cell a user types into) are clones of an item prototype the `QTableWidget` constructor installs, so their wrappers learn of deletion the same way. A cell outside the table is refused (site `table-item-range`: Qt drops the item unstored, its view pointer on the table).[^values]
 
