@@ -2,6 +2,10 @@
 
 What changed in this package, newest first.
 
+### 2026-12-21
+
+* **Update**: Bundle retargeted to **0.12.0** (`VenusianPHP/probe` `v0.12.0`, aligned with framework 0.12) — [Package](/docs/{{version}}/ecosystem/venusianphp-packages/probe/orientation/package) requires `venusian-voyager/*` `^0.12.0` and develops against Pest v5; [Require probe](/docs/{{version}}/ecosystem/venusianphp-packages/probe/playbooks/require-probe), [ProbeServiceProvider](/docs/{{version}}/ecosystem/venusianphp-packages/probe/components/probeserviceprovider), [ProbeCaster](/docs/{{version}}/ecosystem/venusianphp-packages/probe/components/probecaster) and [Companion provider](/docs/{{version}}/ecosystem/venusianphp-packages/probe/conventions/companion-provider-not-voyager-domain) versions.
+
 ### 2026-10-28
 
 * **Update**: Bundle retargeted to **0.11.0** (`VenusianPHP/probe` `v0.11.0`, aligned with framework 0.11) — [Package](/docs/{{version}}/ecosystem/venusianphp-packages/probe/orientation/package) requires `venusian-voyager/*` `^0.11.0` and PHP `~8.4.27||^8.5.12`; [Require probe](/docs/{{version}}/ecosystem/venusianphp-packages/probe/playbooks/require-probe), [ProbeServiceProvider](/docs/{{version}}/ecosystem/venusianphp-packages/probe/components/probeserviceprovider), [ProbeCaster](/docs/{{version}}/ecosystem/venusianphp-packages/probe/components/probecaster) and [Companion provider](/docs/{{version}}/ecosystem/venusianphp-packages/probe/conventions/companion-provider-not-voyager-domain) versions.
