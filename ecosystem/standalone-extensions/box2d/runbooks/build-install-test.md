@@ -8,7 +8,11 @@ Build ext-box2d into Homebrew PHP 8.4 NTS/ZTS and on the Pi, test a build withou
 
 Test a build without installing: copy the PHP's conf.d to scratch, replace its `30-box2d.ini` with `extension=<build>/modules/box2d.so` (an ini, not `-d`, so the suite's subprocesses and built-in server load it too), run with `PHP_INI_SCAN_DIR=<scratch> XDEBUG_MODE=off`.
 
-Suite: `composer install`, `php84 -d memory_limit=128M vendor/bin/pest` and `zhp`. Race check: loop `tests/WorkersTest.php tests/CallbackErrorsTest.php` 100× (Mac has no `timeout`; `perl -e 'alarm 60; exec @ARGV'`).
+Pest 5 suite: `composer install`, `php84 -d memory_limit=128M vendor/bin/pest` and `zhp`.
+
+## Packaging
+
+Pushing a `v*` tag dispatches `extension-tagged` to both `apt` and `homebrew-tap`. Their builds use `--enable-box2d`. The engine is in `lib/box2d`, with no external Box2D package required. Include new vendored sources, binding files and both dispatch workflows in the release commit.
 
 ## Pi (Debian trixie)
 

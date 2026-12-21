@@ -6,7 +6,7 @@
 
 <h2>ext-box2d</h2>
 
-<h4>Box2D v3.1.1 bound 1:1 into PHP 8.4+, with the engine compiled in</h4>
+<h4>Box2D 3.3.0 bound 1:1 into PHP 8.4+, with the engine compiled in</h4>
 
 
 [![CI](https://img.shields.io/github/actions/workflow/status/php-io-extensions/box2d/ci.yml?style=flat-square&label=CI)](https://github.com/php-io-extensions/box2d/actions/workflows/ci.yml)
@@ -23,7 +23,7 @@ A game, a simulation or an interactive display needs things to fall, slide, boun
 
 <b>Box2D</b> is that solver. Erin Catto's engine has run the 2D physics in games for two decades, and version 3 is a rewrite in C: a world holds bodies, bodies carry shapes, joints tie bodies together, and one `b2World_Step()` per frame moves everything forward with contacts, friction, restitution and sensors resolved. It's deterministic, it parallelises across cores, and its documentation covers every call.
 
-<b>The only problem?</b> PHP can't reach it. The route was FFI: parse `box2d.h`, declare every struct by hand, keep ids and callbacks straight across the C boundary, and run with `ffi.enable` on. This extension binds Box2D v3.1.1 one to one under the C names, with the library compiled into the module from an unchanged copy of the upstream tag, so there is nothing to install from the system and nothing for a package manager to version-skew. Structs are typed classes, ids are checked live before Box2D sees them, Box2D's assertions become exceptions instead of aborts, and a world can step on its own thread pool while your callbacks stay on the PHP thread. No defaults, no composites, no opinions: what Box2D documents is what you call.
+<b>The only problem?</b> PHP can't reach it. The route was FFI: parse `box2d.h`, declare every struct by hand, keep ids and callbacks straight across the C boundary, and run with `ffi.enable` on. This extension binds Box2D one to one under the C names, with the library compiled into the module from an unchanged copy of `erincatto/box2d` main at commit `1b7aa84014e40caeb90cd80523d08f1473a2ebbc` (Box2D 3.3.0). There is nothing to install from the system and nothing for a package manager to version-skew. Structs are typed classes, ids are checked live before Box2D sees them, Box2D's assertions become exceptions instead of aborts, and a world can step on its own thread pool while your callbacks stay on the PHP thread. No defaults, no composites, no opinions: what Box2D documents is what you call.
 
 ### Basic usage
 
@@ -70,7 +70,7 @@ $ php falling-box.php
 |---|---|
 | OS | Linux or macOS. `composer.json` lists those two families. |
 | PHP | 8.4 or newer, NTS or ZTS. |
-| Libraries | None. Box2D ships inside the extension, from tag `v3.1.1` (commit `8c661469c9507d3ad6fbd2fea3f1aa71669c2fe3`), copied unchanged into `lib/box2d/` and compiled into the module. On Linux the module links `pthread` for the worker pool. |
+| Libraries | None. Box2D ships inside the extension, from upstream main commit `1b7aa84014e40caeb90cd80523d08f1473a2ebbc` (Box2D 3.3.0), copied unchanged into `lib/box2d/` and compiled into the module. On Linux the module links the system math and pthread libraries. |
 
 To build it you need a C compiler and the development files of the PHP you intend to load it into:
 
@@ -85,7 +85,21 @@ brew install php@8.4
 
 ### Installation
 
-#### With PHP PIE (recommended)
+#### Prebuilt packages
+
+After the tag is published, follow the [APT setup](https://github.com/php-io-extensions/apt#install) or [Homebrew setup](https://github.com/php-io-extensions/homebrew-tap#install) for your PHP. For PHP 8.4, run the command for your platform.
+
+```bash
+ # Debian or Ubuntu
+sudo apt install php8.4-box2d
+
+ # macOS on Apple silicon
+brew install php-io-extensions/tap/php8.4-box2d
+```
+
+For thread-safe PHP use `php8.4-zts-box2d`. Replace `8.4` with `8.5` or `8.6` to match your PHP. Both packages include the engine and enable the extension.
+
+#### With PHP PIE
 
 [PIE](https://github.com/php/pie) is the PHP Foundation's installer for extensions. It downloads the tagged source from Packagist, builds it against the PHP on your `PATH`, installs the module and enables it. `sudo` where your PHP's extension directory is root-owned, as on Debian; not on a Homebrew Mac:
 
@@ -127,24 +141,23 @@ $ php --ri box2d
 box2d
 
 box2d support => enabled
-Version => 0.11.x
-Box2D version => 3.1.1
-Box2D commit => 8c661469c9507d3ad6fbd2fea3f1aa71669c2fe3
+Version => 0.12.0
+Box2D version => 3.3.0
+Box2D commit => 1b7aa84014e40caeb90cd80523d08f1473a2ebbc
 ```
 
 ### API
 
-Function, struct, enum and constant names are the C names, so [Box2D's documentation](https://box2d.org/documentation/) is the reference: 505 functions, 72 classes and 27 constants, one stub per Box2D header in [`stubs/`](https://github.com/php-io-extensions/box2d/tree/HEAD/stubs) (`base`, `id`, `math_functions`, `collision`, `types`, `box2d`), each declared with its PHP types.
+Function, struct, enum and constant names are the C names, so [Box2D's documentation](https://box2d.org/documentation/) is the reference: 621 functions, 90 stub classes plus `b2AssertionError`, and 213 constants, one stub per Box2D header in [`stubs/`](https://github.com/php-io-extensions/box2d/tree/HEAD/stubs) (`base`, `id`, `math_functions`, `collision`, `types`, `box2d`), each declared with its PHP types.
 
 | Header | Functions | What it covers |
 |---|---|---|
-| `box2d.h` | 313 | Worlds, bodies, shapes, chains, the eight joint types, events, queries, casts, debug draw. |
-| `collision.h` | 72 | Shapes as geometry: polygons, circles, capsules, segments, hulls, rays, manifolds, the dynamic tree. |
-| `math_functions.h` | 73 | `b2Vec2`, `b2Rot`, `b2Transform`, `b2AABB` and the vector math on them. |
-| `types.h` | 17 | The `b2Default*Def()` constructors: world, body, shape, chain, filters, surface material, every joint, explosion, debug draw. |
-| `id.h` | 10 | Packing each id kind to an `int` and back (`b2StoreBodyId()`, `b2LoadBodyId()` …). |
-| `base.h` | 7 | The version, the byte count, timers, `b2Yield()` and `b2Hash()`. |
-| values and macros | 13 | `b2_nullBodyId`, `b2Vec2_zero`, `b2Transform_identity` and the other static values, as functions. |
+| `box2d.h` | 399 | Worlds, bodies, shapes, chains, joints, events, queries, casts, debug draw, recording, replay, snapshot. |
+| `collision.h` | 73 | Shapes as geometry: polygons, circles, capsules, segments, hulls, rays, manifolds, the dynamic tree. |
+| `math_functions.h` | 98 | `b2Vec2`, `b2Rot`, `b2Transform`, `b2AABB` and the vector math on them. |
+| `types.h` | 21 | The `b2Default*Def()` constructors: world, body, shape, chain, filters, surface material, every joint, explosion, debug draw. |
+| `id.h` | 21 | Null ids and packing each id kind to an `int` and back (`b2StoreBodyId()`, `b2LoadBodyId()` …). |
+| `base.h` | 9 | The version, the byte count, timers, `b2Yield()` and `b2Hash()`. |
 
 #### Translations
 
@@ -152,10 +165,11 @@ The only differences from C:
 
 - A struct is a `final` class of the same name with one typed property per field, in field order; the constructor takes every field, zero by default, with nested structs fresh. Ids (`b2WorldId`, `b2BodyId` …) are struct classes.
 - A fixed C array in a struct is a list. A `const T*` argument is a `T` object; a scalar out-parameter is by-reference; an in/out struct is updated in place; an input array with a count is `array, int`; an output array with a capacity is `?array &$list, int $capacity`, returning the count.
-- `uint64_t` bits are PHP `int` with the same 64 bits (`B2_DEFAULT_MASK_BITS` is `-1`). Narrow integers are range-checked.
+- On 64-bit PHP, `uint64_t` values use the same bits in a PHP `int`. On 32-bit PHP, packed body, shape, chain and joint IDs and timer ticks use unsigned decimal strings. The matching load and elapsed-time functions accept these strings on both architectures.
+- On 32-bit PHP, `uint32_t` uses the signed integer bit pattern. Filter masks use the available PHP integer width and sign-extend into Box2D, so `-1` selects every bit. Narrower fields are range-checked.
 - A callback is a `callable` with its `mixed $context` passed through unchanged. Struct fields holding callbacks (`b2WorldDef.frictionCallback`, `b2DebugDraw.Draw*Fcn`) are `?Closure`.
 - Static values (`b2_nullBodyId`, `b2Vec2_zero`, `b2Transform_identity` …) are functions returning a fresh instance.
-- `b2DynamicTree` is an opaque handle, destroyed when its last reference goes if `b2DynamicTree_Destroy` was not called.
+- `b2DynamicTree`, `b2Recording` and `b2Replay` are opaque handles, destroyed when their last reference goes if the matching Destroy was not called.
 
 #### Errors
 
@@ -166,7 +180,7 @@ The only differences from C:
 
 #### Workers
 
-Set `b2WorldDef::$workerCount` above 1 and the world gets its own pool of `min(workerCount, 64)` threads for its steps. `b2World_Step()` still blocks until the step is done; the pool only spreads it over more cores. Results are identical bit for bit for every worker count.
+Set `b2WorldDef::$workerCount` above 1 and the world gets its own pool of `min(workerCount, 32)` threads for its steps (`B2_MAX_WORKERS`). `b2World_Step()` still blocks until the step is done; the pool only spreads it over more cores. Results are identical bit for bit for every worker count.
 
 Friction, restitution, custom filter and pre-solve callables still run on the PHP thread that called `b2World_Step()`: a worker thread hands the call over and waits. A pool does not survive `fork()`, so stepping a pooled world in a child is an `Error`; serial worlds keep working. Each request's worlds, pools and dynamic trees are freed when the request ends.
 
@@ -190,14 +204,14 @@ Point your agent at the repo and it has the same context the maintainer has. Poi
 ### Resources
 
 * [Box2D documentation](https://box2d.org/documentation/): the manual for every call this extension binds; this README only adds what PHP changes.
-* [Box2D v3.1.1](https://github.com/erincatto/box2d/tree/v3.1.1): the upstream tag vendored in [`lib/box2d/`](https://github.com/php-io-extensions/box2d/tree/HEAD/lib/box2d), unchanged.
+* [Box2D main `1b7aa84`](https://github.com/erincatto/box2d/commit/1b7aa84014e40caeb90cd80523d08f1473a2ebbc): the upstream commit vendored in [`lib/box2d/`](https://github.com/php-io-extensions/box2d/tree/HEAD/lib/box2d), unchanged.
 * [PIE](https://github.com/php/pie): the PHP Foundation's extension installer.
 * [`gen_stub.php`](https://github.com/php/php-src/blob/master/build/gen_stub.php): the php-src stub format. [`stubs/`](https://github.com/php-io-extensions/box2d/tree/HEAD/stubs) holds the API declarations; each `*_arginfo.h` is generated from its stub.
 * [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md): the spec the [`.okf/`](https://github.com/php-io-extensions/box2d/tree/HEAD/.okf) bundle follows.
 
 ### Running the test suite
 
-The suite is Pest v4: worlds, bodies, shapes, chains, joints, events, geometry, the dynamic tree, debug draw, guards, callback errors, workers, and a lifecycle test that spawns child PHP processes to check pools, `fork()` and request end. It runs on Linux and macOS. Build the module, then enable it through an ini scan directory rather than `-d`, so the child processes the lifecycle test starts load it too:
+The suite is Pest v5: worlds, bodies, shapes, chains, joints, events, geometry, the dynamic tree, debug draw, guards, callback errors, workers, and a lifecycle test that spawns child PHP processes to check pools, `fork()` and request end. It runs on Linux and macOS. Build the module, then enable it through an ini scan directory rather than `-d`, so the child processes the lifecycle test starts load it too:
 
 ```bash
 git clone https://github.com/php-io-extensions/box2d.git
@@ -208,16 +222,11 @@ mkdir -p /tmp/box2d-ini && echo "extension=$PWD/modules/box2d.so" > /tmp/box2d-i
 PHP_INI_SCAN_DIR=":/tmp/box2d-ini" php -d memory_limit=128M vendor/bin/pest
 ```
 
-```console
-Tests:    99 passed (1397 assertions)
-Duration: 2.81s
-```
-
 The leading `:` keeps your PHP's own scan directory and adds the second one. If that PHP already loads an installed `box2d.so`, the suite warns `Module "box2d" is already loaded` and tests the installed one instead; copy the scan directory somewhere, replace its box2d ini with the line above, and point `PHP_INI_SCAN_DIR` at the copy without the colon. A module only loads in the PHP whose `phpize` built it: for Homebrew's ZTS build, run `phpize` and pass `--with-php-config` from `/opt/homebrew/opt/php@8.4-zts/bin`. Set `XDEBUG_MODE=off` for any timing you intend to read.
 
 ### Contributing
 
-Open an issue first for anything beyond a typo. Pull requests change a stub in `stubs/` and the C under `src/` together, regenerate the `*_arginfo.h` files with gen_stub, and add a Pest test for the behaviour. `lib/box2d/` is upstream and is never edited: a newer Box2D lands only by replacing it from a published tag. CI must be green on every cell of the matrix, NTS and ZTS alike. Read [`AGENTS.md`](https://github.com/php-io-extensions/box2d/blob/HEAD/AGENTS.md) for the rules the code follows.
+Open an issue first for anything beyond a typo. Pull requests change a stub in `stubs/` and the C under `src/` together, regenerate the `*_arginfo.h` files with gen_stub, and add a Pest test for the behaviour. `lib/box2d/` is upstream and is never edited: a newer Box2D lands by replacing it from a published tag on a release branch, or from a chosen `erincatto/box2d` main commit on a nightly branch. CI must be green on every cell of the matrix, NTS and ZTS alike. Read [`AGENTS.md`](https://github.com/php-io-extensions/box2d/blob/HEAD/AGENTS.md) for the rules the code follows.
 
 ### Security
 
