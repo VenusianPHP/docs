@@ -78,7 +78,7 @@ Both run as shown; on a machine without speakers, pass a context made with `ma_c
 | PHP | 8.4 or newer, NTS or ZTS |
 | OS | Linux, macOS |
 | Build | a C compiler, `phpize` and `php-config` for the PHP you install into |
-| Runtime | nothing extra: CoreAudio on macOS, ALSA / PulseAudio / JACK on Linux, each loaded at runtime when present |
+| Runtime | macOS provides CoreAudio. The APT package installs the ALSA, PulseAudio and JACK client libraries on Linux. The null backend needs no audio hardware. |
 
 ```bash
 # Debian, Ubuntu, Raspberry Pi OS
@@ -132,7 +132,7 @@ $ php --ri miniaudio
 miniaudio
 
 miniaudio support => enabled
-Version => 0.11.1
+Version => 0.12.0
 miniaudio version => 0.11.26
 miniaudio commit => 877ea4a7c2601c7b0f2a44e83dfac42e6470fea6
 ```
@@ -180,7 +180,7 @@ This repository carries an [Open Knowledge Format](https://github.com/GoogleClou
 
 ### Running the test suite
 
-The suite is Pest v4: coverage of every function, value structs, utilities, filters, conversion, data sources, devices, node graphs, the resource manager, the engine, the callback queue and every custom backend family, guards, and a lifecycle test that spawns child PHP processes and a built-in server. Devices run on miniaudio's null backend, so it makes no sound and needs no audio hardware. Build the module, then enable it through an ini scan directory rather than `-d`, so the child processes load it too:
+The suite is Pest v5: coverage of every function, value structs, utilities, filters, conversion, data sources, devices, node graphs, the resource manager, the engine, the callback queue and every custom backend family, guards, and lifecycle tests that spawn child PHP processes. Devices run on miniaudio's null backend, so it makes no sound and needs no audio hardware. Build the module, then enable it through an ini scan directory rather than `-d`, so the child processes load it too:
 
 ```bash
 git clone https://github.com/php-io-extensions/miniaudio.git
@@ -189,11 +189,6 @@ phpize && ./configure --enable-miniaudio && make -j"$(nproc 2>/dev/null || sysct
 composer install
 mkdir -p /tmp/miniaudio-ini && echo "extension=$PWD/modules/miniaudio.so" > /tmp/miniaudio-ini/miniaudio.ini
 PHP_INI_SCAN_DIR=":/tmp/miniaudio-ini" php -d memory_limit=128M vendor/bin/pest
-```
-
-```console
-Tests:    62 passed (362 assertions)
-Duration: 5.68s
 ```
 
 The leading `:` keeps your PHP's own scan directory and adds the second one. If that PHP already loads an installed `miniaudio.so`, the suite tests the installed one; point `PHP_INI_SCAN_DIR` at a copy of the scan directory without it. A module only loads in the PHP whose `phpize` built it: for Homebrew's ZTS build, run `phpize` and pass `--with-php-config` from `/opt/homebrew/opt/php@8.4-zts/bin`.

@@ -6,7 +6,7 @@ Build ext-miniaudio into Homebrew PHP 8.4 NTS/ZTS and on the Pi, regenerate the 
 
 `./install-macos.sh`: disposable copy per PHP (default Homebrew php@8.4 + php@8.4-zts), install `miniaudio.so`, ad-hoc sign, `30-miniaudio.ini` unless already loaded.[^mac] No system packages.
 
-Test a build without installing: rsync `config.m4 php_miniaudio.h src stubs lib` to a scratch dir, `phpize && ./configure --enable-miniaudio --with-php-config=… && make`, then run Pest with `-d extension=<build>/modules/miniaudio.so` and `MINIAUDIO_SO=<same path>` (the lifecycle tests pass it to their child processes), or an ini scan directory. Suite at `-d memory_limit=128M`, `XDEBUG_MODE=off`; ~6 s; null backend only.
+Test a build without installing: rsync `config.m4 php_miniaudio.h src stubs lib` to a scratch dir, `phpize && ./configure --enable-miniaudio --with-php-config=… && make`, then run Pest with `-d extension=<build>/modules/miniaudio.so` and `MINIAUDIO_SO=<same path>` (the lifecycle tests pass it to their child processes), or an ini scan directory. Run Pest 5 with `-d memory_limit=128M` and `XDEBUG_MODE=off`. Tests use the null or custom backend and need no audio hardware.
 
 ## Regenerate
 

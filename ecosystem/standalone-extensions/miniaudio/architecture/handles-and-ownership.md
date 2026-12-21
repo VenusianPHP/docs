@@ -16,6 +16,6 @@ Each handle kind has a generated table of its struct's plain fields (scalars, en
 
 ## Request end and fork
 
-RSHUTDOWN marks the callback queue closing (every callback gets its no-op answer), then uninitializes the live list newest first; the registry is destroyed after the object store. In a fork child, `ma_device`, `ma_engine`, `ma_resource_manager` and `ma_device_job_thread` from before the fork throw `Error` on use, and their uninit skips the C call. A resource manager without job threads has its jobs processed while one of its objects uninitializes, so a pending load cannot hang request end.
+RSHUTDOWN marks the callback queue closing (every callback gets its no-op answer), then uninitializes the live list newest first; the registry is destroyed after the object store. Uninitializing through the live list holds a temporary reference because releasing a callback can drop the last reference to its own handle. In a fork child, `ma_device`, `ma_engine`, `ma_resource_manager` and `ma_device_job_thread` from before the fork throw `Error` on use, and their uninit skips the C call. A resource manager without job threads has its jobs processed while one of its objects uninitializes, so a pending load cannot hang request end.
 
 [^runtime]: handles, frames, conversions, fields
