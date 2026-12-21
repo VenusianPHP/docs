@@ -2,6 +2,46 @@
 
 What changed in this package, newest first.
 
+### 2026-12-20
+
+* **Version**: 0.12.0 in `PHP_GTK_VERSION` (`php_gtk.h`); `branch-alias` `dev-main` is `0.12.x-dev`. 670 / 3798 (17.6%). Shipped in tag v0.12.0 (`d51c84f`).
+* **Unsigned ranges**: a `guint`, `guint32` or `unsigned int` in 0..4294967295 uses a PHP int wherever it fits; on 32-bit PHP, values above 2147483647 use exact whole floats, including `GTK_INVALID_LIST_POSITION` (4294967295). A signed `gint64` outside the PHP int range uses a float, and a `guint64` beyond the 32-bit PHP int range uses decimal digits on that platform. Source ids, list positions, spacings and the style provider priority take `int|float`; `G_TYPE_UINT` properties, signal arguments and source IDs use the same unsigned conversion, so a 32-bit PHP callback can receive an exact whole float for the upper half of the guint range. `tests/UnsignedTest.php`. [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface), [callouts](/docs/{{version}}/ecosystem/standalone-extensions/gtk/architecture/callouts)
+* **CI**: builds and tests PHP `8.6` beside `8.4` and `8.5` (`ubuntu-24.04` and `macos-15` × `nts`, `zts`). The test suite moves from Pest v4 to Pest v5 (`require-dev` `pestphp/pest` `^5.0`) and runs as `XDEBUG_MODE=off php -d memory_limit=128M vendor/bin/pest --ci`, under Xvfb on Linux. Linux CI installs the build and test packages from `extra.venusian.system.apt` in `composer.json` (`xvfb`, `xauth`, `libglib2.0-bin`, the GStreamer media backend and plugins). A new `.github/workflows/apt.yml` asks `php-io-extensions/apt` to build and publish each pushed `v*` tag. [build](/docs/{{version}}/ecosystem/standalone-extensions/gtk/runbooks/build-install-test)
+
+### 2026-12-15
+
+* **Media**: `GtkMediaStream` getVolume / setVolume, hasAudio, isPrepared, isSeeking; `GtkMediaFile::setFile()`; `GFile::newForUri()`; `GtkMediaControls` (new, getMediaStream, setMediaStream). `GtkMediaControls::new()` before `gtk_init` is a SIGSEGV and has no refusal yet. `tests/VideoTest.php`. [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface), [video](/docs/{{version}}/ecosystem/standalone-extensions/gtk/architecture/video-and-the-media-backend)
+
+### 2026-12-14
+
+* **Pango**: the bundled Pango bindings (`src/Pango.c`, `stubs/Pango.stub.php`) are removed, and Pango APIs are left to ext-pango. `GtkTextView::setTabs()` / `getTabs()` and `GtkWidget::getPangoContext()`, which exposed Pango objects, are removed. `GtkLabel::setEllipsize()` takes the native `PangoEllipsizeMode` value as an int (0 to 3); the `PangoEllipsizeMode` enum is no longer declared. [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface)
+
+### 2026-12-13
+
+* **Backend handles**: `GdkMacosSurface::getNativeWindow()` (the NSWindow address, GTK 4.8), `GdkX11Surface::getXid()`, `GdkWaylandSurface::getWlSurface()`, `GdkX11Display::getXdisplay()` and `GdkWaylandDisplay::getWlDisplay()`, passed straight through as ints. Each class is declared only where GDK has that backend and mapped to its GType, so a window surface or display boxes as its backend's class. `config.m4` adds `gtk4-x11` and `gtk4-wayland` where pkg-config has them. `tests/NativeHandleTest.php`. [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface), [object model](/docs/{{version}}/ecosystem/standalone-extensions/gtk/architecture/object-model)
+* **GtkRevealer**: `GtkRevealer` (new, getChild, setChild, getRevealChild, setRevealChild, setTransitionType, setTransitionDuration) and the `GtkRevealerTransitionType` enum. [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface)
+
+### 2026-11-28
+
+* **Version**: 0.11.3 in `PHP_GTK_VERSION` (`php_gtk.h`). 657 / 3798 (17.3%). Shipped in tag v0.11.3 (`93ec8e6`).
+
+### 2026-11-27
+
+* `GObject::fromPointer()`: the object at another extension's address, boxed with PHP's own reference; a floating reference stays floating. `GtkImage` setFromIconName. `GtkDropDown` setFactory and setListFactory (GTK binds the button's item once the drop-down is shown). [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface), [object model](/docs/{{version}}/ecosystem/standalone-extensions/gtk/architecture/object-model)
+
+### 2026-11-26
+
+* `GtkFlowBox` (new, insert, append, prepend, remove, removeAll, getChildAtIndex, homogeneous, row/column spacing, min/max children per line, selection mode) with `GtkSelectionMode`, and `GtkFlowBoxChild` (new, getChild / setChild, isSelected, changed). `gtk_flow_box_child_get_index` is left unbound: on a child that left its box GTK reads a freed iter and dies (SIGSEGV); no refusal yet. New sites `gtk-initialized-flow-box` and `gtk-initialized-flow-box-child`. [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface)
+* `GtkConstraintLayout` (new, addConstraint, addGuide), `GtkConstraint::new`, `GtkConstraintGuide` (new, setNatSize, setMaxSize), enums `GtkConstraintAttribute`, `GtkConstraintRelation`, `GtkConstraintStrength`, base class `GtkLayoutManager`, interface `GtkConstraintTarget` on `GtkWidget` and `GtkConstraintGuide`; `GtkWidget` getLayoutManager / setLayoutManager. Transfer-full parameters take a reference for GTK and leave the PHP object its own. No refusal. [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface)
+
+### 2026-11-25
+
+* `GtkOverlay` getMeasureOverlay / setMeasureOverlay, getClipOverlay / setClipOverlay (per overlay child). `GtkWidget` getOverflow / setOverflow (`GtkOverflow`), getCanTarget / setCanTarget. [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface)
+
+### 2026-11-24
+
+* `GtkWidget` setCursorFromName, setTooltipText / getTooltipText (null unsets both). `GtkEntry` getHasFrame / setHasFrame, getMaxLength / setMaxLength (GTK clamps to 0..65535 and truncates the text; an int outside C `int` is a `ValueError`), getActivatesDefault / setActivatesDefault, setIconFromIconName (`GtkEntryIconPosition`). New interface `GtkEditable` (getEditable / setEditable), implemented by `GtkEntry`. [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface)
+
 ### 2026-11-10
 
 * **Version**: 0.11.2 in `PHP_GTK_VERSION` (`php_gtk.h`) and the version test. It carries the bindings logged since 0.11.1: `GtkWidget` opacity, `GtkGridView`, `GtkHeaderBar`, `GtkWindow` titlebar, `GtkToggleButton::setGroup`, `GtkOverlay`, `GtkLabel` lines, `GtkImage` setFromFile and pixel size. The README API badge is still 572 / 3798 (15.1%), unchanged from v0.11.1. Shipped in tag v0.11.2 (`1924a88`). [surface](/docs/{{version}}/ecosystem/standalone-extensions/gtk/guide/binding-surface)
