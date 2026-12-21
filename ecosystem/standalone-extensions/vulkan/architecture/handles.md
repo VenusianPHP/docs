@@ -6,6 +6,8 @@ Identity table, parent chains, and which destroy releases which PHP handles.
 
 `vulkan_handle` stores the native value as `uint64_t` and a `zend_object *` parent. The identity table is one hash per class, keyed by that value. `fromPointer` returns the live object of that class, or boxes a new one with no parent. `fromPointer(0)` is `null`; `pointer()` of a released handle is 0. A value of 0 means the PHP handle has been released.[^runtime]
 
+On armhf the identity key uses all eight bytes. Non-dispatchable values pass directly to Vulkan. Command buffers use pointer-width slots for submit, execute and free. `fromPointer` preserves the unsigned address bits and `pointer` throws when the native value cannot fit in a PHP integer.
+
 Dropping the last PHP reference does not destroy the native object. The child holds a reference to its parent so the parent object stays alive while a child does.
 
 ## Release
@@ -18,6 +20,7 @@ Dropping the last PHP reference does not destroy the native object. The child ho
 | `vkDestroyDevice` | the device, its queues, and every buffer, image, view, sampler, pool, pipeline, and swapchain parented to it |
 | `vkDestroyCommandPool` | the pool and its command buffers |
 | `vkDestroyDescriptorPool` | the pool and its descriptor sets |
+| `vkResetDescriptorPool` | the pool's descriptor sets; the pool stays |
 | `vkDestroySwapchainKHR` | the swapchain and its images |
 | `vkFreeMemory`, `vkDestroyBuffer`, `vkDestroyImage`, and the other `vkDestroy*` | that handle |
 | `vkDestroySurfaceKHR` | that surface, including one that entered through `fromPointer` |
