@@ -2,6 +2,44 @@
 
 What changed in this package, newest first.
 
+### 2026-12-20
+
+* **Version**: 0.12.0 in `PHP_VULKAN_VERSION` (`php_vulkan.h`); `branch-alias` `dev-main` is `0.12.x-dev`. Shipped in tag v0.12.0 (`c49aa4e`). Coverage is 115 / 605 (19.0%).
+* **32-bit PHP**: on armhf the handle identity key uses all eight bytes, non-dispatchable values pass directly to Vulkan, and command buffers use pointer-width slots for submit, execute and free. `fromPointer` preserves the unsigned address bits, and `pointer()` throws `Error` when the native value cannot fit in a PHP integer. The armhf package tests run under emulation.
+* **Newer headers**: Vulkan-Headers 1.4.370 omits the retired portability subset; when the headers lack its guard, `src/portability_subset.h` provides the extension name, structure type and feature layout from 1.4.357 ([constants](/docs/{{version}}/ecosystem/standalone-extensions/vulkan/architecture/constants)).
+* **CI**: `ubuntu-24.04`, `macos-15` and `macos-26` × PHP `8.4`, `8.5` and `8.6` × `nts`, `zts`; composer is set up by `setup-php`, and Linux CI installs `libx11-dev`, `libwayland-dev` and `mesa-vulkan-drivers` and checks the pinned 1.4.309 headers by sha256. The test suite moves from Pest v4 to Pest v5 (`require-dev` `pestphp/pest` `^5.0`). The default suite excludes the crash probes (`phpunit.xml`), which run separately with `vendor/bin/pest tests/Probes` on a probe build.
+* **Lavapipe on hosted macOS**: CI and the tap select Mesa Lavapipe for the tests through `scripts/ci-lavapipe.sh`, which checks the driver with `vulkaninfo --summary` and sets `VK_DRIVER_FILES`. Hardware tests still run on a local Mac using MoltenVK.
+* **Publishing**: new `.github/workflows/apt.yml` and `.github/workflows/brew.yml` ask `php-io-extensions/apt` and `php-io-extensions/homebrew-tap` to build and publish each pushed `v*` tag. The README and overview list the APT and Homebrew packages for PHP 8.4, 8.5 and 8.6, NTS and ZTS. `composer.json` `extra.venusian.system` adds `libx11-dev` and `libwayland-dev` to the apt build packages, moves `mesa-vulkan-drivers` to apt test packages, and splits the Homebrew packages into build (`vulkan-headers`) and runtime (`vulkan-loader`, `molten-vk`).
+
+### 2026-12-03
+
+* **Linux surfaces**: `VkXlibSurfaceCreateInfoKHR` with `vkCreateXlibSurfaceKHR` and `VkWaylandSurfaceCreateInfoKHR` with `vkCreateWaylandSurfaceKHR`, with `VK_KHR_XLIB_SURFACE_EXTENSION_NAME` and `VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME`, Linux only, loaded with `vkGetInstanceProcAddr` as the Metal surface is. `config.m4` requires the `x11` and `wayland-client` headers on Linux (`libx11-dev`, `libwayland-dev`; headers only), and `install-debian-trixie.sh` checks them. `VkXlibSurfaceCreateInfoKHR::$dpy` at 0 is refused (`vulkan-null-address`), as the Pi's loader segfaults on it; the Wayland `display` and `surface` at 0 are passed through.
+* **Buffer copies**: `vkCmdCopyBuffer` with `VkBufferCopy` (`srcOffset`, `dstOffset`, `size`), 1:1.
+
+### 2026-12-02
+
+* **Descriptor pool reset**: `vkResetDescriptorPool`, 1:1. On `VK_SUCCESS` it releases the PHP handles of the pool's descriptor sets and keeps the pool ([handles](/docs/{{version}}/ecosystem/standalone-extensions/vulkan/architecture/handles)).
+* **Host image copy properties**: `VkPhysicalDeviceHostImageCopyProperties`, a `pNext` node of `VkPhysicalDeviceProperties2` filled by `vkGetPhysicalDeviceProperties2`; the two layout lists sit beside their counts, read as C's two calls.
+* **Addresses**: `VkMemoryToImageCopy::$pHostPointer`, `VkImageToMemoryCopy::$pHostPointer`, `vkCmdPushConstants` `$pValues` and `vkCmdUpdateBuffer` `$pData` are `string|int`: a string's bytes, or a trusted address Vulkan reads or writes in place. A new site, `vulkan-null-address` (probe `tests/Probes/NullAddressTest.php`), refuses the address 0 in all four.
+
+### 2026-11-29
+
+* **Commands and data inputs**: `vkCmdDrawIndirect` and `vkCmdExecuteCommands` are bound, every parameter as C; `pCommandBuffers` is a list of `VkCommandBuffer` beside its count. `vkCmdPushConstants` `$pValues` and `vkCmdUpdateBuffer` `$pData` take a string or an address.
+
+### 2026-11-18
+
+* **Mesh shaders**: `vkCmdDrawMeshTasksEXT`, `vkCmdDrawMeshTasksIndirectEXT` and `vkCmdDrawMeshTasksIndirectCountEXT` (`VK_EXT_mesh_shader`), with the proc from `vkGetDeviceProcAddr` on the device at the end of the command buffer's parent chain; `VkPhysicalDeviceMeshShaderFeaturesEXT` (a `pNext` node both ways), `vkGetPhysicalDeviceProperties2` with `VkPhysicalDeviceProperties2`, and `VkPhysicalDeviceMeshShaderPropertiesEXT` (output only). `vkGetPhysicalDeviceFeatures` is bound.
+* **Render pass extensions**: `vkCreateRenderPass2` (Vulkan 1.2) with `VkRenderPassCreateInfo2`, `VkAttachmentDescription2`, `VkAttachmentReference2`, `VkSubpassDescription2` and `VkSubpassDependency2`, begun with `vkCmdBeginRenderPass`; `VK_EXT_multisampled_render_to_single_sampled` with `VkMultisampledRenderToSingleSampledInfoEXT` (chains on `VkSubpassDescription2->pNext`) and `VkPhysicalDeviceMultisampledRenderToSingleSampledFeaturesEXT`; `vkGetPhysicalDeviceImageFormatProperties` with `VkImageFormatProperties`; `vkCmdClearColorImage`.
+* **Tests**: the mesh shader and multisampled rendering tests run on a Vulkan 1.4 device with the required features, lavapipe on this Mac, as MoltenVK lists neither extension.
+
+### 2026-11-15
+
+* **Loads on a Vulkan 1.3 loader**: `vkCopyMemoryToImage`, `vkCopyImageToMemory` and `vkTransitionImageLayout` come from `vkGetDeviceProcAddr` at the call and are refused through `vulkan-no-proc` where the device has none, instead of being linked. The constants `VK_QUEUE_FAMILY_EXTERNAL` and `VK_QUEUE_FAMILY_FOREIGN_EXT` are registered.
+
+### 2026-11-14
+
+* **Compute and image copies**: `vkCreateComputePipelines` with `VkComputePipelineCreateInfo`, `vkCmdDispatch`, `vkCmdCopyImage` with `VkImageCopy`, and `VkDescriptorBufferInfo` in `VkWriteDescriptorSet::$pBufferInfo` for storage and uniform buffer descriptors.
+
 ### 2026-11-08
 
 * **vkGetInstanceProcAddr**: bound 1:1, `vkGetInstanceProcAddr(?VkInstance $instance, string $pName): int` (the address as an int, `0` is `NULL`; a released instance is refused like any dispatchable handle). `vkGetInstanceProcAddr(null, 'vkGetInstanceProcAddr')` is the loader's address, which ext-glfw's `glfwInitVulkanLoader()` takes and which another library's `dlsym()` (ext-posi) compares to tell whether two sides use one loader.

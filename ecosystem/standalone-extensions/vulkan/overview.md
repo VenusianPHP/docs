@@ -3,13 +3,13 @@
 ![CI](https://github.com/php-io-extensions/vulkan/actions/workflows/ci.yml)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/php-io-extensions/vulkan/ci.yml?style=flat-square&label=CI)](https://github.com/php-io-extensions/vulkan/actions/workflows/ci.yml)
-[![Vulkan API](https://img.shields.io/badge/Vulkan_API-16.0%25_%2897%2F605%29-blue?style=flat-square)](https://github.com/php-io-extensions/vulkan/blob/v0.11.1/SUPPORT.md)
+[![Vulkan API](https://img.shields.io/badge/Vulkan_API-19.0%25_%28115%2F605%29-blue?style=flat-square)](https://github.com/php-io-extensions/vulkan/blob/v0.12.0/SUPPORT.md)
 
 1:1 PHP bindings of Vulkan: instance and device, memory, images, buffers, render
 passes, pipelines, descriptors, commands, sync, surfaces and swapchains, and the
 Linux dmabuf export GTK needs. Written in C against the Zend API and
 `<vulkan/vulkan.h>`, linked to the system Vulkan loader. PHP 8.4+, NTS and ZTS.
-Version 0.11.1.
+Version 0.12.0.
 
 Functions are global PHP functions under their C names. Enums and flags are PHP
 constants under their C names, values taken from the headers. Each handle is a
@@ -17,16 +17,33 @@ final class. Each struct is a final class whose properties are the C members.
 
 ## Requirements
 
-- The Vulkan loader and headers. Debian and Raspberry Pi OS: `libvulkan-dev`.
-  macOS: `brew install vulkan-loader vulkan-headers molten-vk`.
-- A GPU device. Tests skip the CPU device (llvmpipe). On macOS the device
+- Source builds require a Vulkan 1.3 or newer loader and headers from 1.4.309
+  or newer. On Debian Trixie and Raspberry Pi OS, install `libvulkan-dev`.
+- On Linux, the Xlib and Wayland client headers for the X11 and Wayland
+  surfaces: `libx11-dev` and `libwayland-dev`. Headers only; no library is
+  linked.
+- On macOS, run `brew install vulkan-loader vulkan-headers molten-vk`.
+- Most device tests require a GPU. On macOS the device
   tests run through MoltenVK once the instance and device enable portability,
   as in [On macOS](#on-macos). The swapchain test and the dmabuf test stay
   Linux-only.
 - The measured Pi is Mesa 26.2 V3DV, Vulkan headers 1.4.309, API 1.3. The Mac
-  headers measured here are 1.4.357.
+  builds also work with Vulkan headers 1.4.370.
 
 ## Install
+
+With the [APT repository](https://github.com/php-io-extensions/apt) or
+[Homebrew tap](https://github.com/php-io-extensions/homebrew-tap) configured,
+choose the package matching your PHP series and thread safety.
+
+| PHP | Debian or Ubuntu | Apple silicon |
+|---|---|---|
+| NTS | `sudo apt install php8.4-vulkan` | `brew install php-io-extensions/tap/php8.4-vulkan` |
+| ZTS | `sudo apt install php8.4-zts-vulkan` | `brew install php-io-extensions/tap/php8.4-zts-vulkan` |
+
+Replace `8.4` with `8.5` or `8.6` as needed. APT installs `libvulkan1`.
+Linux also needs a Vulkan driver for the device. Homebrew installs
+`vulkan-loader` and `molten-vk`.
 
 Through PIE:
 
@@ -61,13 +78,18 @@ translations:
 - `VkBool32` is `bool`.
 - `pAllocator` and `pipelineCache` are `int` addresses; `0` is `NULL`.
 - SPIR-V is `VkShaderModuleCreateInfo::$codeSize` plus the string `$pCode`.
-  Push constants are a string.
+- The `const void *` data of `vkCmdPushConstants` (`$pValues`) and
+  `vkCmdUpdateBuffer` (`$pData`) is `string|int`: a string's bytes, or an
+  `int` address (trusted, and read for the size given; 0 is refused). The size stays in
+  bytes. A string holding fewer bytes than the size is refused; Vulkan reads
+  the first size bytes of a longer one.
 - Results are the `VkResult` int, as in C.
 - `vkMapMemory` writes the mapped address to `$ppData` (`int`). Host data moves
-  through `vkCmdUpdateBuffer` (a string, at most 65,536 bytes a call) and the
-  host image copies: `vkCopyMemoryToImage` takes strings, and
-  `vkCopyImageToMemory` fills the `$pHostPointer` string of each region (give
-  it a string of the size to read). `vkTransitionImageLayout` moves an image to
+  through `vkCmdUpdateBuffer` (at most 65,536 bytes a call) and the
+  host image copies. A region's `$pHostPointer` is a string or an address:
+  `vkCopyMemoryToImage` reads the string's bytes or the bytes at the address,
+  and `vkCopyImageToMemory` fills the string (give it a string of the size to
+  read) or writes at the address in place. The address 0 is refused. `vkTransitionImageLayout` moves an image to
   the layout a host copy needs. They need Vulkan 1.4, the `hostImageCopy`
   feature (chain `VkPhysicalDeviceHostImageCopyFeatures` into
   `VkDeviceCreateInfo`), and images made with `VK_IMAGE_USAGE_HOST_TRANSFER_BIT`.
@@ -92,7 +114,8 @@ the refusal switched off (`--enable-vulkan-probes`).
 | `vulkan-list-count` | `ValueError` | a count past its list: Vulkan reads past the C array |
 | `vulkan-bytes-length` | `ValueError` | `codeSize` or push-constant `size` past the string |
 | `vulkan-null-dispatchable` | `ValueError` | a released instance, physical device, device, queue or command buffer: the loader reads its dispatch table through it |
-| `vulkan-no-proc` | `Error` | an extension command `vkGetDeviceProcAddr` gave as `NULL` |
+| `vulkan-no-proc` | `Error` | an extension command, or a Vulkan 1.4 host copy command, `vkGetDeviceProcAddr` gave as `NULL` |
+| `vulkan-null-address` | `ValueError` | the address 0 as `$pHostPointer`, as `vkCmdPushConstants` `$pValues` or `vkCmdUpdateBuffer` `$pData`, or as `VkXlibSurfaceCreateInfoKHR::$dpy` |
 
 Everything else goes to Vulkan as given, including values the validation
 layers would reject.
@@ -103,12 +126,18 @@ Handles are `final`, not constructable, not cloneable, not serializable, with
 `pointer(): int` and `static fromPointer(int $pointer): ?static`.
 `fromPointer(0)` is `null`. One PHP object per class and native value.
 
+On 32-bit PHP, Vulkan's non-dispatchable handles still occupy 64 bits.
+Pass the objects directly to Vulkan functions. If the native value exceeds
+32 bits, `pointer()` throws `Error` to prevent a truncated address from escaping.
+Raw addresses use the bit pattern of a PHP integer and can be negative.
+
 Destroying a parent releases every PHP handle whose parent chain reaches it. A
 released handle's `pointer()` is 0 and it goes to Vulkan as `VK_NULL_HANDLE`.
 A released dispatchable handle is refused (see [Refusals](#refusals)). Destroy
 functions take `null`, as in C.
 `vkDestroyCommandPool` releases its command buffers. `vkDestroyDescriptorPool`
-releases its descriptor sets. Swapchain images are owned by the swapchain:
+releases its descriptor sets, and `vkResetDescriptorPool` releases them and
+keeps the pool. Swapchain images are owned by the swapchain:
 `vkDestroySwapchainKHR` releases them, and PHP does not destroy them.
 A surface created outside this extension (SDL's `SDL_Vulkan_CreateSurface`)
 enters through `VkSurfaceKHR::fromPointer()`. Its parent is unknown, so only
@@ -135,6 +164,10 @@ that extension. `vkGetPhysicalDeviceFeatures2` with a
 A surface over ext-metal uses `CAMetalLayer::pointer()` as
 `VkMetalSurfaceCreateInfoEXT::$pLayer`, with `VK_KHR_surface` and
 `VK_EXT_metal_surface` enabled on the instance, then `vkCreateMetalSurfaceEXT`.
+On Linux, `VkXlibSurfaceCreateInfoKHR` takes an Xlib `Display *` as `$dpy` and a
+`Window` as `$window` (`VK_KHR_xlib_surface`, `vkCreateXlibSurfaceKHR`), and
+`VkWaylandSurfaceCreateInfoKHR` takes a `wl_display *` as `$display` and a
+`wl_surface *` as `$surface` (`VK_KHR_wayland_surface`, `vkCreateWaylandSurfaceKHR`).
 
 Enable portability only where the loader and the device list it. On the Pi
 neither name is present, so the same code leaves the create infos alone:
@@ -167,7 +200,7 @@ if (in_array(VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME, $deviceNames, true)) {
 
 ## Coverage
 
-[SUPPORT.md](https://github.com/php-io-extensions/vulkan/blob/v0.11.1/SUPPORT.md) lists every command of the Vulkan 1.4.309 registry, the header floor this
+[SUPPORT.md](https://github.com/php-io-extensions/vulkan/blob/v0.12.0/SUPPORT.md) lists every command of the Vulkan 1.4.309 registry, the header floor this
 extension builds against: core 1.0 to 1.4 and every supported extension that is not deprecated or
 obsoleted, aliases not counted twice, each marked bound or not; the API badge is computed from it.
 Regenerate both after a binding change, and check them:
@@ -230,15 +263,25 @@ Create the image with `VK_IMAGE_USAGE_HOST_TRANSFER_BIT`, move it to
 `VK_IMAGE_LAYOUT_GENERAL` with `vkTransitionImageLayout`, and read it with
 `vkCopyImageToMemory` once the queue is idle: a `VkImageToMemoryCopy` region
 holds a string of `width * height * 4` bytes in `$pHostPointer`, and the call
-puts the pixels in it.
+puts the pixels in it; or it holds the address of that many bytes, such as
+mapped host-visible memory from `vkMapMemory`, and the call writes them there.
 
 ## Testing
+
+Run `composer install` for Pest 5. The default suite excludes the crash probes.
+Run `vendor/bin/pest tests/Probes` separately on a build configured with
+`--enable-vulkan-probes`.
 
 ```bash
 php84 -d memory_limit=128M vendor/bin/pest   # Homebrew NTS
 zhp   -d memory_limit=128M vendor/bin/pest   # Homebrew ZTS
 php   -d memory_limit=128M vendor/bin/pest   # the Pi
 ```
+
+The mesh shader and multisampled rendering suites can also use a software
+device with Vulkan 1.4 and host image copies. On 32-bit llvmpipe the nine
+draw tests skip because recording the render pass aborts the process.
+Feature and format queries still run.
 
 On the Pi the swapchain test needs `WAYLAND_DISPLAY=wayland-0` and
 `XDG_RUNTIME_DIR=/run/user/$(id -u)`. A window appears. The gate draws a
