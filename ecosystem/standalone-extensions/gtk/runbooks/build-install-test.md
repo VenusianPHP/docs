@@ -4,6 +4,8 @@ Debian installer on the Pi, Homebrew installer on the Mac, Pest, smoke, clean tr
 
 ## Overview
 
+CI builds PHP 8.4, 8.5 and 8.6 in NTS and ZTS modes on macOS and Ubuntu. Linux installs the build and test packages from `extra.venusian.system.apt` in `composer.json` and runs Pest 5 under Xvfb. A pushed `v*` tag dispatches `extension-tagged` to `php-io-extensions/apt`. The APT builder runs the suite against the installed packages before publication. Homebrew supplies local macOS dependencies only.
+
 Linux (`install-debian-trixie.sh`): needs `libgtk-4-dev`, `pkg-config`, php-dev. Builds in place with phpize, installs `gtk.so`, writes `30-gtk.ini` to the CLI (and FPM/Apache) conf.d, removes build artifacts (incl. `src/.libs`, `src/*.lo`). ≈ 6 s on a Pi 5.[^debian]
 
 macOS (`install-macos.sh`): needs `brew install gtk4`. Builds in a temp copy for php@8.4 (`php84`) and php@8.4-zts (`zhp`), ad-hoc signs, writes `30-gtk.ini`.[^mac]
@@ -20,7 +22,7 @@ Verify (Linux over SSH: export `WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/u
 
 ```bash
 php --ri gtk
-composer install && php vendor/bin/pest
+composer install && XDEBUG_MODE=off php -d memory_limit=128M vendor/bin/pest --ci
 php examples/smoke.php     # SMOKE_OK
 rm -rf vendor composer.lock build.log
 ```
