@@ -12,7 +12,7 @@ The binding stays 1:1. These are the only translations.[^texture]
 | out-parameter | by-reference parameter (`glGenBuffers($n, &$buffers)`, `glGetShaderInfoLog($shader, $bufSize, &$length, &$infoLog)`) |
 | `const void *` data | `string\|int\|null`; null and 0 are NULL |
 | `void *` destination | `?int`: an address, or an offset into the bound buffer object |
-| buffer offset (`glVertexAttribPointer`, `glDrawElements`) | `int` |
+| buffer offset (`glVertexAttribPointer`, `glVertexAttribIPointer`, `glDrawElements`, `glDrawElementsInstanced`) | `int` |
 | C int | `int`, converted as C converts it |
 | `GLboolean`, `EGLBoolean` | `bool` |
 
@@ -43,9 +43,11 @@ Buffer data uses the `size` argument. Pixel data uses:[^texture]
 - skips: `GL_UNPACK_SKIP_ROWS` / `GL_UNPACK_SKIP_PIXELS`
 - required: `skip rows × stride + skip pixels × bytes + stride × (height − 1) + width × bytes`; 0 for an empty region
 
+A span larger than `SIZE_MAX` saturates at that value so the length check rejects any PHP string, including on armhf.
+
 A format/type pair outside the tables goes to GL, which answers `GL_INVALID_ENUM` without reading. Any address other than 0 is trusted and not sized.[^buffer]
 
-`glMapBufferRange` answers the mapped address (`int`, 0 when GL returns NULL). It does not copy bytes into PHP; memory with an address (an ext-fb buffer) takes `glReadPixels`.
+`glMapBufferRange` answers the mapped address (`int`, 0 when GL returns NULL). It does not copy bytes into PHP; memory with an address takes `glReadPixels`: a display's, a buffer kept mapped, or ext-posi's in the tests.
 
 `glGetIntegerv` sizes its output from the GL 4.1 / ES 3.0 state tables, the list pnames from their `GL_NUM_*` query, never fewer than 16 ints. The old fixed 4-int array overflowed for `GL_COMPRESSED_TEXTURE_FORMATS` on Mesa (66 formats).
 

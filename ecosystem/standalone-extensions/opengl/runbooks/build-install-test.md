@@ -16,7 +16,11 @@ zhp -d memory_limit=128M vendor/bin/pest
 rm -rf vendor composer.lock .phpunit.cache
 ```
 
-Both suites must exit 0. On the Pi, copy the tree (tar without macOS metadata or `._*` files; gen_stub trips on those), run the Debian installer, `composer install`, and `php -d memory_limit=128M vendor/bin/pest`.
+Both Pest 5 suites must exit 0. On the Pi, copy the tree (tar without macOS metadata or `._*` files; gen_stub trips on those), run the Debian installer, `composer install`, and `php -d memory_limit=128M vendor/bin/pest`. Pest 5 needs ext-posi for pixel readback on each PHP under test (`require-dev` `ext-posi` and `pestphp/pest` `^5.0`).
+
+CI (`.github/workflows/ci.yml`) builds `ubuntu-24.04`, `macos-15` and `macos-26` × PHP `8.4`, `8.5`, `8.6` × `nts`, `zts`. The Linux cells install `libegl-mesa0` and `libgl1-mesa-dri` beside the EGL, GLES and Wayland development packages. Every cell builds ext-posi from `php-io-extensions/posi`, loads it through `PHP_INI_SCAN_DIR`, and runs the suite with `vendor/bin/pest --ci`; CI no longer only builds and loads the module.
+
+A pushed `v*` tag runs `.github/workflows/apt.yml` and `.github/workflows/brew.yml`, which ask `php-io-extensions/apt` and `php-io-extensions/homebrew-tap` to build and publish that version. Linux packages depend on the Mesa EGL and DRI drivers for surfaceless EGL (`extra.venusian.system.apt.runtime` in `composer.json`, formerly `recommends`) in addition to the linked libraries. macOS uses OpenGL.framework.
 
 ## Measured on the Pi (2026-10-04)
 
